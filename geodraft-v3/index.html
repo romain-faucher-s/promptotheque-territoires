@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://openrouter.ai; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Promptothèque Territoire — Catalogue thématique</title>
+<link rel="stylesheet" href="css/app.css"/>
+<link rel="stylesheet" href="css/ui.css"/>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- Modale : sauvegarde depuis le Requéteur -->
+<div class="modal-overlay" id="modalAjout">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">➕ Sauvegarder dans la Promptothèque</span>
+      <button class="modal-close" data-action="closeModal" data-modal="modalAjout" aria-label="Fermer">✕</button>
+    </div>
+    <div class="form-group">
+      <label for="ptqTitle">Titre du prompt *</label>
+      <input type="text" id="ptqTitle" maxlength="80" data-counter="cc-title" placeholder="Ex : Analyse parcelles ZAN — DDT 31"/>
+      <div class="char-count" id="cc-title">0/80</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label for="ptqRubrique">Rubrique *</label><select id="ptqRubrique"></select></div>
+      <div class="form-group"><label for="ptqSousRub">Sous-rubrique INSPIRE</label><select id="ptqSousRub"><option value="">-- Optionnel --</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label for="ptqAuthor">Auteur / Service</label><input type="text" id="ptqAuthor" maxlength="40" placeholder="DDT45 — Pôle SIG"/></div>
+      <div class="form-group"><label for="ptqIA">IA cible</label><select id="ptqIA" data-ia-select></select></div>
+    </div>
+    <div class="form-group">
+      <label for="ptqContent">Prompt complet *</label>
+      <textarea class="prompt-edit" id="ptqContent" maxlength="5000" data-counter="cc-content"></textarea>
+      <div class="char-count" id="cc-content">0/5000</div>
+    </div>
+    <div class="form-group">
+      <label for="ptqTags">Tags libres (séparés par virgule)</label>
+      <input type="text" id="ptqTags" placeholder="PLU, ZAN, QGIS…"/>
+      <div class="mt-5" id="quickTagsModal"></div>
+    </div>
+    <div class="form-group"><label for="ptqSource">Source / contexte</label><input type="text" id="ptqSource" maxlength="100" placeholder="Retour terrain — 2025"/></div>
+    <div class="row">
+      <button class="btn btn-primary btn-full" data-action="saveFromModal">💾 Enregistrer</button>
+      <button class="btn btn-outline btn-sm" data-action="closeModal" data-modal="modalAjout">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale : visualisation -->
+<div class="modal-overlay" id="modalView">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="viewTitle">—</span>
+      <button class="modal-close" data-action="closeModal" data-modal="modalView" aria-label="Fermer">✕</button>
+    </div>
+    <div id="viewBody"></div>
+  </div>
+</div>
+
+<!-- Modale : édition (administrateur) -->
+<div class="modal-overlay" id="modalEdit">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏️ Modifier le prompt</span>
+      <button class="modal-close" data-action="closeModal" data-modal="modalEdit" aria-label="Fermer">✕</button>
+    </div>
+    <div class="form-group"><label for="editTitle">Titre *</label><input type="text" id="editTitle" maxlength="80"/></div>
+    <div class="form-row">
+      <div class="form-group"><label for="editRubrique">Rubrique *</label><select id="editRubrique"></select></div>
+      <div class="form-group"><label for="editSousRub">Sous-rubrique INSPIRE</label><select id="editSousRub"><option value="">-- Optionnel --</option></select></div>
+    </div>
+    <div class="form-group"><label for="editContent">Prompt complet *</label><textarea class="prompt-edit" id="editContent" maxlength="5000"></textarea></div>
+    <div class="form-group"><label for="editTags">Tags</label><input type="text" id="editTags" maxlength="200"/></div>
+    <div class="form-row">
+      <div class="form-group"><label for="editIA">IA cible</label><select id="editIA" data-ia-select></select></div>
+      <div class="form-group"><label for="editSource">Source</label><input type="text" id="editSource" maxlength="100"/></div>
+    </div>
+    <input type="hidden" id="editId"/>
+    <div class="row">
+      <button class="btn btn-primary btn-full" data-action="saveEdit">💾 Enregistrer</button>
+      <button class="btn btn-outline btn-sm" data-action="closeModal" data-modal="modalEdit">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div>
+      <h1>Promptothèque Territoire 🌍</h1>
+      <p class="sub">Catalogue thématique — basé sur les thèmes et sous-thèmes INSPIRE</p>
+    </div>
+    <div class="user-zone">
+      <label class="user-label" for="userName">👤
+        <input id="userName" list="userProfiles" maxlength="40" placeholder="Votre profil"/>
+      </label>
+      <datalist id="userProfiles"></datalist>
+      <button class="btn-icon" id="themeToggle" title="Changer de thème">☀️ Clair</button>
+    </div>
+  </div>
+
+  <div class="api-bar">
+    <span class="api-badge local">🗃️ Catalogue thématique</span>
+    <span class="ml-auto fs-68 c-dim" id="ptqCountBadge">Promptothèque : 0 prompt(s)</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-action="tab" data-tab="tab-dashboard">📊 Tableau de bord</button>
+    <button class="tab-btn" data-action="tab" data-tab="tab-catalogue">📂 Catalogue</button>
+    <button class="tab-btn" data-action="tab" data-tab="tab-requeteur">🔍 Requéteur</button>
+    <button class="tab-btn" data-action="tab" data-tab="tab-liste">📚 Tous les prompts</button>
+    <button class="tab-btn" data-action="tab" data-tab="tab-contribuer">✍️ Contribuer</button>
+    <button class="tab-btn" data-action="tab" data-tab="tab-admin">🔐 Admin</button>
+  </div>
+
+  <!-- ===== TABLEAU DE BORD ===== -->
+  <div class="tab-pane active" id="tab-dashboard">
+    <div class="card">
+      <div class="panel-title gold-color">📊 Tableau de bord</div>
+      <div class="kpi-grid" id="dashKpis"></div>
+    </div>
+    <div class="section-row">
+      <div class="card">
+        <div class="panel-title ia-color">🚀 Prompts les plus utilisés</div>
+        <div id="dashTop"></div>
+      </div>
+      <div class="card">
+        <div class="panel-title ia-color">📂 Répartition par rubrique</div>
+        <div id="dashRubriques"></div>
+      </div>
+    </div>
+    <div class="section-row">
+      <div class="card">
+        <div class="panel-title gold-color">★ Mes favoris</div>
+        <div id="dashFavorites" class="mini-list"></div>
+      </div>
+      <div class="card">
+        <div class="panel-title gold-color panel-between">
+          <span>🕘 Historique récent</span>
+          <button class="btn-icon" data-action="historyClear">🗑️ Effacer</button>
+        </div>
+        <div id="dashHistory"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CATALOGUE ===== -->
+  <div class="tab-pane" id="tab-catalogue">
+    <div class="card">
+      <div class="panel-title gold-color">📂 Catalogue des rubriques thématiques</div>
+      <div class="ptq-toolbar">
+        <input class="ptq-search" type="text" id="catSearch" placeholder="🔍 Rechercher une rubrique ou un sous-thème…"/>
+        <span class="ptq-stats" id="catStats">19 rubriques</span>
+      </div>
+      <div id="catGrid" class="cat-grid"></div>
+    </div>
+  </div>
+
+  <!-- ===== REQUÊTEUR ===== -->
+  <div class="tab-pane" id="tab-requeteur">
+    <div class="card">
+      <label class="lbl" for="prompt">Votre question, requête ou besoin géomatique</label>
+      <textarea class="tall" id="prompt" maxlength="5000" placeholder="Ex : analyser des parcelles agricoles, croiser PLU et cadastre, rédiger un PV eau, étudier des nuisances..."></textarea>
+      <div class="row mt-10">
+        <button class="btn btn-outline btn-sm" data-action="autoFill">🎲 Exemple aléatoire</button>
+        <button class="btn btn-outline btn-sm" data-action="clearPrompt">🗑️ Effacer</button>
+        <button class="btn btn-success btn-sm" id="btnSaveToLib" hidden data-action="openSaveModal">💾 Sauvegarder ce prompt</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="panel-title ia-color panel-between">
+        <span>🤖 Conseil IA</span>
+        <span class="badge-stt"><span class="dot dot-wait" id="dotIA"></span><span id="sttIA">En attente…</span></span>
+      </div>
+      <div class="conseil-panel" id="conseilIA"></div>
+    </div>
+    <div class="card">
+      <div class="panel-title ia-color">🤖 Interroger l'IA en direct (OpenRouter)</div>
+      <div class="form-group">
+        <label for="apiKey">🔑 Clé API OpenRouter</label>
+        <input type="password" id="apiKey" autocomplete="off" placeholder="sk-or-v1-…"/>
+        <div class="mini-note">Conservée pendant la session du navigateur uniquement (sessionStorage).</div>
+        <div class="warn-note">⚠️ Les requêtes envoyées à l'IA externe quittent votre poste : ne saisissez aucune donnée personnelle ou non publique.</div>
+      </div>
+      <div class="form-group"><label for="openrouterModel">Modèle OpenRouter</label><select id="openrouterModel"></select></div>
+      <button class="btn btn-primary" id="btnAskLiveAI" data-action="askLive">🤖 Interroger l'IA</button>
+      <div id="aiLiveResponse" class="mt-8"></div>
+    </div>
+  </div>
+
+  <!-- ===== TOUS LES PROMPTS ===== -->
+  <div class="tab-pane" id="tab-liste">
+    <div class="card">
+      <div class="panel-title gold-color">📚 Tous les prompts — vue liste</div>
+      <div class="ptq-toolbar">
+        <input class="ptq-search" type="text" id="ptqSearch" placeholder="🔍 Rechercher un prompt…"/>
+        <div class="ptq-rub-dropdown" id="ptqRubDropdownWrap">
+          <button type="button" class="ptq-filter" id="ptqRubDropdownBtn">📂 Toutes rubriques ▾</button>
+          <div class="ptq-rub-panel" id="ptqRubPanel"></div>
+        </div>
+        <select class="ptq-filter" id="ptqFilterIA" data-ia-select="Toutes IA"></select>
+        <select class="ptq-filter" id="ptqSort">
+          <option value="date">Plus récents</option>
+          <option value="alpha">A–Z</option>
+          <option value="uses">Plus utilisés</option>
+          <option value="stars">Mieux notés</option>
+        </select>
+        <button class="ptq-filter" id="favToggle" data-action="favOnly">★ Favoris</button>
+        <span class="ptq-stats" id="ptqStats">0 prompt(s)</span>
+      </div>
+      <div id="ptqGrid" class="ptq-grid"></div>
+    </div>
+    <div class="center mt-4">
+      <button class="btn btn-primary" data-action="tab" data-tab="tab-contribuer">➕ Ajouter un prompt</button>
+    </div>
+  </div>
+
+  <!-- ===== CONTRIBUER ===== -->
+  <div class="tab-pane" id="tab-contribuer">
+    <div class="card">
+      <div class="panel-title gold-color">✍️ Contribuer à la Promptothèque</div>
+      <p class="hint">Rédigez votre prompt et enregistrez-le dans la bibliothèque.</p>
+      <div class="form-group">
+        <label for="cTitle">Titre du prompt *</label>
+        <input type="text" id="cTitle" maxlength="80" data-counter="cc-ctitle" placeholder="Ex : Diagnostic ZAN — croiser PLU et occupation réelle"/>
+        <div class="char-count" id="cc-ctitle">0/80</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="cRubrique">Rubrique géomatique *</label><select id="cRubrique"></select></div>
+        <div class="form-group"><label for="cSousRub">Sous-rubrique INSPIRE</label><select id="cSousRub"><option value="">-- Optionnel --</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="cAuthor">Auteur / Service</label><input type="text" id="cAuthor" maxlength="40" placeholder="DDT45 — Pôle SIG"/></div>
+        <div class="form-group"><label for="cIA">IA cible recommandée</label><select id="cIA" data-ia-select></select></div>
+      </div>
+      <div class="form-group">
+        <label for="cContent">Prompt complet *</label>
+        <textarea class="prompt-edit" id="cContent" maxlength="5000" data-counter="cc-ccontent"
+          placeholder="Structure recommandée :&#10;Groupe : …&#10;Environnement : …&#10;Objectif : …&#10;Données : …&#10;Rôle de l'IA : …&#10;Action : …&#10;Format : …&#10;Tonalité : …"></textarea>
+        <div class="char-count" id="cc-ccontent">0/5000</div>
+      </div>
+      <div class="form-group"><label for="cSource">Source / contexte</label><input type="text" id="cSource" maxlength="100" placeholder="Retour terrain — 2025"/></div>
+      <div class="form-group">
+        <label for="cTags">Tags libres (séparés par virgule)</label>
+        <input type="text" id="cTags" placeholder="PLU, ZAN, QGIS, parcellaire…"/>
+        <div class="mt-5" id="cQuickTags"></div>
+      </div>
+      <button class="btn btn-gold btn-full" data-action="contribuerSave">💾 Enregistrer dans la Promptothèque</button>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN ===== -->
+  <div class="tab-pane" id="tab-admin">
+    <div class="admin-login-box" id="adminLoginBox" hidden>
+      <div class="big-icon">🔐</div>
+      <h2 id="adminLoginTitle">Accès Administrateur</h2>
+      <p id="adminLoginText"></p>
+      <div class="form-group t-left-group">
+        <label for="adminPwd">Mot de passe</label>
+        <input type="password" id="adminPwd" autocomplete="current-password" placeholder="••••••••"/>
+      </div>
+      <div class="form-group t-left-group" id="adminPwd2Group" hidden>
+        <label for="adminPwd2">Confirmer</label>
+        <input type="password" id="adminPwd2" autocomplete="new-password" placeholder="Confirmer…"/>
+      </div>
+      <button class="btn btn-primary btn-full mt-4" id="adminLoginBtn" data-action="adminSubmit">🔓 Se connecter</button>
+      <div id="adminLoginError" class="err-text" hidden></div>
+    </div>
+
+    <div class="admin-panel" id="adminPanel">
+      <div class="admin-header">
+        <div class="admin-title">🛠️ Panneau Administrateur</div>
+        <button class="btn btn-outline btn-sm" data-action="logout">🔒 Verrouiller</button>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title c-ia">📊 Statistiques</div>
+        <div class="admin-stat-grid" id="adminStats"></div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title c-ok">📤 Export des prompts utilisateur</div>
+        <p class="hint">Téléchargez vos prompts pour archivage ou redistribution. Les prompts officiels ne sont pas exportés (ils sont toujours régénérés).</p>
+        <div class="row">
+          <button class="btn btn-success" data-action="exportJson">📥 Exporter en JSON</button>
+          <button class="btn btn-outline" data-action="exportCsv">📊 Exporter en CSV</button>
+        </div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title c-gold">📋 Gestion des prompts</div>
+        <div class="row mb-12">
+          <input class="ptq-search" type="text" id="adminSearch" placeholder="🔍 Filtrer…"/>
+          <select class="ptq-filter" id="adminFilterRub"></select>
+        </div>
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead><tr>
+              <th>Titre</th><th>Rubrique</th><th>INSPIRE</th><th>IA</th><th>Auteur</th>
+              <th>Date</th><th>⭐</th><th>🚀</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title c-err">⚠️ Zone de danger</div>
+        <p class="hint">Ces actions sont irréversibles.</p>
+        <div class="row">
+          <button class="btn btn-warn btn-sm" data-action="resetUser">🗑️ Supprimer prompts utilisateurs</button>
+          <button class="btn btn-danger btn-sm" data-action="resetAll">💣 Vider toute la Promptothèque</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/data/themes.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/prefs.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/security.js"></script>
+<script src="js/services/theme.js"></script>
+<script src="js/services/ai.js"></script>
+<script src="js/ui/common.js"></script>
+<script src="js/ui/dashboard.js"></script>
+<script src="js/ui/catalogue.js"></script>
+<script src="js/ui/requeteur.js"></script>
+<script src="js/ui/list.js"></script>
+<script src="js/ui/contribuer.js"></script>
+<script src="js/ui/admin.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

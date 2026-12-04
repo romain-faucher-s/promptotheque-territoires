@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Promptothèque Territoire — GEO-DRAFT</title>
+<style>
+:root{
+  --pri:#4f46e5;--pri2:#6366f1;--card:#1e293b;--border:#334155;
+  --txt:#f8fafc;--muted:#94a3b8;--ok:#4ade80;--warn:#facc15;--err:#f87171;
+  --ia:#a5b4fc;--web:#38bdf8;--gold:#f59e0b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#020617;font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100vh;}
+#app{max-width:1200px;margin:0 auto;padding:20px 14px;}
+h1{text-align:center;font-size:1.6rem;font-weight:900;
+   background:linear-gradient(to right,#6366f1,#a855f7,#38bdf8);
+   -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.sub{text-align:center;color:var(--muted);font-size:.83rem;margin-bottom:16px;}
+
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:#0f172a;
+      border-radius:12px;padding:5px;border:1px solid var(--border);flex-wrap:wrap;}
+.tab-btn{flex:1;min-width:110px;padding:9px 12px;border:none;border-radius:9px;
+         font-size:.8rem;font-weight:700;cursor:pointer;transition:.18s;
+         background:transparent;color:var(--muted);}
+.tab-btn.active{background:var(--pri);color:#fff;box-shadow:0 2px 10px rgba(79,70,229,.4);}
+.tab-btn:hover:not(.active){background:#1e293b;color:var(--txt);}
+.tab-pane{display:none;animation:fadeIn .2s ease;}
+.tab-pane.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARDS */
+.card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:16px;margin-bottom:14px;}
+.api-bar{display:flex;align-items:center;justify-content:center;gap:8px;
+         background:#0f172a;border:1px solid var(--border);border-radius:9px;
+         padding:6px 12px;margin-bottom:14px;font-size:.72rem;color:var(--muted);flex-wrap:wrap;}
+.api-badge{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;
+           padding:2px 8px;border-radius:10px;font-weight:600;}
+.api-badge.local{background:#1e1b4b;color:var(--ia);border:1px solid #4338ca;}
+
+/* FORM */
+label.lbl{display:block;font-weight:600;font-size:.83rem;color:#cbd5e1;margin-bottom:6px;}
+textarea{width:100%;background:#0f172a;border:1px solid var(--border);
+         border-radius:9px;color:#fff;padding:10px;font-size:.9rem;resize:vertical;transition:.2s;}
+textarea:focus{outline:none;border-color:var(--pri);}
+textarea.tall{height:100px;}
+textarea.prompt-edit{height:200px;}
+input[type=text],input[type=password],select{
+  width:100%;background:#0f172a;border:1px solid var(--border);
+  border-radius:9px;color:#fff;padding:9px 12px;font-size:.84rem;transition:.2s;}
+input[type=text]:focus,input[type=password]:focus,select:focus{outline:none;border-color:var(--pri);}
+select option{background:#1e293b;color:#fff;}
+
+/* GRIDS */
+.section-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:900px){.section-row,.two-col{grid-template-columns:1fr;}}
+
+/* PANEL TITLES */
+.panel-title{font-size:.72rem;font-weight:700;text-transform:uppercase;
+             letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.ia-color{color:var(--ia);}.gold-color{color:var(--gold);}
+
+/* CONSEIL */
+.conseil-panel{background:#0f172a;border:1px solid var(--border);border-radius:11px;
+               padding:12px;min-height:160px;font-size:.82rem;color:#cbd5e1;line-height:1.65;}
+.conseil-empty{color:var(--muted);font-size:.8rem;padding:8px 0;}
+.verdict{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:9px;margin-bottom:10px;}
+.verdict.ia-v{background:#1a0c3d;border:1px solid #4c3a8c;}
+.verdict-icon{font-size:1.4rem;flex-shrink:0;}
+.verdict-main{font-size:.88rem;font-weight:700;color:var(--txt);}
+.verdict-sub{font-size:.73rem;color:var(--muted);margin-top:2px;}
+.rubrique-badge{display:inline-flex;align-items:center;gap:4px;background:#1e1b4b;
+                color:var(--ia);font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:20px;margin-bottom:8px;}
+.best-ia-box{background:#1c1508;border:1px solid #92400e;border-radius:9px;padding:9px 11px;margin-bottom:9px;}
+.best-ia-title{font-size:.67rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+.best-ia-why{font-size:.72rem;color:#d97706;margin-top:3px;margin-bottom:8px;}
+.prompt-label{font-size:.65rem;font-weight:700;color:var(--pri2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+.prompt-preview{background:#0a0f1e;border:1px solid #4338ca;border-radius:8px;
+                padding:8px 10px;margin-bottom:10px;font-size:.75rem;color:#c7d2fe;
+                line-height:1.5;font-style:italic;white-space:pre-wrap;max-height:220px;overflow-y:auto;}
+.conseil-section{margin-bottom:7px;}
+.conseil-lbl{font-size:.68rem;font-weight:700;color:var(--pri2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;}
+.conseil-txt{font-size:.78rem;color:#cbd5e1;line-height:1.55;}
+.badge-stt{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;color:var(--muted);}
+.dot{width:5px;height:5px;border-radius:50%;display:inline-block;}
+.dot-ok{background:var(--ok);}.dot-wait{background:var(--warn);}.dot-err{background:var(--err);}
+.detect-tag{display:block;font-size:.68rem;color:#64748b;margin-top:5px;}
+.detect-tag strong{color:var(--ia);}
+
+/* SOUS-RUBRIQUES INSPIRE */
+.inspire-badge{display:inline-block;font-size:.6rem;font-weight:600;padding:1px 6px;border-radius:6px;background:#0c2240;color:#7dd3fc;border:1px solid #1e4d8c;margin-right:3px;margin-bottom:2px;}
+.sous-rubriques-box{background:#0a0f1e;border:1px solid #1e3a5f;border-radius:8px;padding:8px 10px;margin-bottom:10px;}
+.sous-rubriques-title{font-size:.65rem;font-weight:700;color:var(--web);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;}
+.sous-rubriques-list{display:flex;flex-wrap:wrap;gap:3px;}
+
+/* BOUTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+     padding:10px 16px;border:none;border-radius:9px;font-size:.83rem;font-weight:700;
+     cursor:pointer;transition:.18s;text-decoration:none;}
+.btn-full{width:100%;}
+.btn-primary{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;}
+.btn-primary:hover{background:linear-gradient(135deg,#6366f1,#8b5cf6);transform:translateY(-1px);}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#d97706);color:#1c1508;}
+.btn-gold:hover{background:linear-gradient(135deg,#fbbf24,var(--gold));transform:translateY(-1px);}
+.btn-outline{background:#1e1b4b;color:var(--ia);border:1px solid #4338ca;}
+.btn-outline:hover{background:#312e81;border-color:var(--pri2);}
+.btn-danger{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d;}
+.btn-danger:hover{background:#7f1d1d;}
+.btn-success{background:#052e16;color:var(--ok);border:1px solid #166534;}
+.btn-success:hover{background:#166534;}
+.btn-warn{background:#451a03;color:#fcd34d;border:1px solid #92400e;}
+.btn-warn:hover{background:#78350f;}
+.btn-sm{padding:6px 12px;font-size:.74rem;}
+.btn-icon{background:transparent;border:1px solid var(--border);color:var(--muted);
+          padding:5px 9px;border-radius:7px;cursor:pointer;font-size:.72rem;transition:.15s;}
+.btn-icon:hover{border-color:var(--pri2);color:var(--ia);}
+.btn-row{display:flex;flex-direction:column;gap:7px;}
+
+/* PROMPTOTHÈQUE */
+.ptq-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.ptq-search{flex:1;min-width:160px;background:#0f172a;border:1px solid var(--border);
+            border-radius:9px;color:#fff;padding:8px 12px;font-size:.83rem;}
+.ptq-search:focus{outline:none;border-color:var(--pri2);}
+.ptq-filter{background:#0f172a;border:1px solid var(--border);border-radius:9px;
+            color:#fff;padding:8px 12px;font-size:.78rem;min-width:130px;}
+.ptq-rub-dropdown{position:relative;}
+.ptq-rub-dropdown .ptq-filter{cursor:pointer;text-align:left;white-space:nowrap;}
+.ptq-rub-panel{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:50;
+               background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:8px;
+               grid-template-columns:1fr 1fr;gap:6px;min-width:320px;max-width:88vw;
+               box-shadow:0 10px 28px rgba(0,0,0,.45);max-height:340px;overflow-y:auto;}
+.ptq-rub-panel.open{display:grid;}
+.ptq-rub-option{padding:7px 9px;border-radius:7px;background:#1e293b;border:1px solid var(--border);
+                color:var(--txt);font-size:.74rem;cursor:pointer;white-space:nowrap;
+                overflow:hidden;text-overflow:ellipsis;transition:.12s;}
+.ptq-rub-option:hover{border-color:var(--pri2);color:var(--ia);}
+.ptq-rub-option.active{background:#1e1b4b;border-color:var(--pri2);color:var(--ia);font-weight:700;}
+@media(max-width:520px){.ptq-rub-panel{grid-template-columns:1fr;min-width:220px;}}
+.ptq-stats{font-size:.72rem;color:var(--muted);padding:5px 10px;background:#0f172a;
+           border-radius:8px;border:1px solid var(--border);white-space:nowrap;}
+.ptq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;}
+.ptq-card{background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:12px;transition:.2s;}
+.ptq-card:hover{border-color:var(--pri);box-shadow:0 2px 12px rgba(99,102,241,.15);}
+.ptq-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.ptq-card-title{font-size:.85rem;font-weight:700;color:var(--txt);flex:1;}
+.ptq-card-actions{display:flex;gap:4px;flex-shrink:0;}
+.ptq-rubrique{display:inline-block;font-size:.63rem;font-weight:700;padding:2px 8px;
+              border-radius:10px;background:#1e1b4b;color:var(--ia);border:1px solid #312e81;margin-bottom:5px;}
+.ptq-preview{font-size:.72rem;color:#94a3b8;line-height:1.5;max-height:58px;overflow:hidden;
+             display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
+.ptq-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.ptq-date{font-size:.65rem;color:#475569;}
+.ptq-author{font-size:.65rem;color:#475569;background:#1e293b;padding:2px 7px;border-radius:8px;}
+.ptq-uses{font-size:.65rem;color:var(--gold);background:#1c1508;border:1px solid #92400e;padding:2px 7px;border-radius:8px;}
+.ptq-stars-row{display:flex;gap:2px;cursor:pointer;margin-top:6px;}
+.ptq-star{font-size:.95rem;color:#2d3748;transition:.1s;}
+.ptq-star.active{color:var(--gold);}
+.ptq-star:hover{color:var(--gold);transform:scale(1.2);}
+.ptq-empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.ptq-empty-icon{font-size:2.5rem;margin-bottom:8px;}
+.tag-rubrique{display:inline-block;font-size:.62rem;font-weight:700;padding:2px 7px;
+              border-radius:10px;background:#1e1b4b;color:var(--ia);margin-right:4px;margin-bottom:3px;}
+.official-badge{font-size:.6rem;background:#052e16;color:var(--ok);border:1px solid #166534;padding:2px 6px;border-radius:8px;margin-left:4px;}
+
+/* FORM CONTRIBUTION */
+.form-group{margin-bottom:12px;}
+.form-group label{display:block;font-size:.78rem;font-weight:600;color:#cbd5e1;margin-bottom:5px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:600px){.form-row{grid-template-columns:1fr;}}
+.char-count{font-size:.65rem;color:var(--muted);text-align:right;margin-top:3px;}
+.field-tag{display:inline-block;font-size:.63rem;background:#1e1b4b;color:var(--ia);
+           padding:2px 7px;border-radius:8px;margin-right:4px;margin-bottom:3px;cursor:pointer;border:1px solid #312e81;}
+.field-tag:hover{background:#312e81;}
+
+/* ADMIN */
+.admin-login-box{max-width:400px;margin:40px auto;background:#0f172a;border:1px solid var(--border);
+                 border-radius:14px;padding:24px;text-align:center;}
+.admin-login-box h2{font-size:1.1rem;font-weight:800;color:var(--ia);margin-bottom:6px;}
+.admin-login-box p{font-size:.78rem;color:var(--muted);margin-bottom:18px;}
+.admin-panel{display:none;}
+.admin-panel.visible{display:block;}
+.admin-section{background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;}
+.admin-section-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:12px;}
+.admin-stat{background:#1e293b;border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+.admin-stat-val{font-size:1.6rem;font-weight:900;color:var(--ia);}
+.admin-stat-lbl{font-size:.65rem;color:var(--muted);margin-top:2px;}
+.admin-table{width:100%;border-collapse:collapse;font-size:.75rem;}
+.admin-table th{padding:8px 10px;background:#1e293b;color:var(--muted);text-align:left;font-weight:600;font-size:.68rem;text-transform:uppercase;}
+.admin-table td{padding:7px 10px;border-bottom:1px solid #1a2234;vertical-align:middle;}
+.admin-table tr:last-child td{border-bottom:none;}
+.admin-table tr:hover td{background:#1e293b22;}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.admin-title{font-size:1rem;font-weight:800;color:var(--ia);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;
+               display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:#1e293b;border:1px solid var(--border);border-radius:16px;
+       padding:20px;width:100%;max-width:660px;max-height:90vh;overflow-y:auto;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.modal-title{font-size:1rem;font-weight:800;color:var(--txt);}
+.modal-close{background:transparent;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px;border-radius:5px;}
+.modal-close:hover{color:var(--err);background:#450a0a;}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);
+       padding:10px 22px;border-radius:10px;font-size:.82rem;font-weight:600;
+       z-index:9999;transition:.3s;opacity:0;pointer-events:none;}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* DROP ZONE */
+.drop-zone{border:2px dashed var(--border);border-radius:12px;padding:24px;
+           text-align:center;color:var(--muted);cursor:pointer;transition:.2s;}
+.drop-zone.drag-over{border-color:var(--pri2);background:#1e1b4b22;color:var(--ia);}
+.drop-zone:hover{border-color:var(--pri);color:var(--ia);}
+.sep{border:none;border-top:1px solid var(--border);margin:14px 0;}
+
+/* FILTRE SOUS-RUBRIQUE */
+.sousrub-toggle{font-size:.65rem;color:var(--web);cursor:pointer;background:none;border:none;padding:2px 4px;margin-left:6px;}
+.sousrub-toggle:hover{color:#7dd3fc;text-decoration:underline;}
+.sousrub-dropdown{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:50;
+                  background:#0a1a2e;border:1px solid #1e4d8c;border-radius:8px;padding:6px;
+                  min-width:220px;max-height:260px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,.4);}
+.sousrub-dropdown.open{display:block;}
+.sousrub-option{padding:5px 8px;border-radius:5px;font-size:.7rem;color:#94a3b8;cursor:pointer;transition:.1s;}
+.sousrub-option:hover{background:#1e3a5f;color:#bae6fd;}
+.sousrub-option.active{color:var(--web);font-weight:700;background:#0c2340;}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- ===== MODAL AJOUT (depuis requéteur) ===== -->
+<div class="modal-overlay" id="modalAjout">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">➕ Sauvegarder dans la Promptothèque</span>
+      <button class="modal-close" onclick="closeModal('modalAjout')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Titre du prompt *</label>
+      <input type="text" id="ptqTitle" maxlength="80" placeholder="Ex : Analyse parcelles ZAN — DDT 31" oninput="countChars('ptqTitle','cc-title',80)"/>
+      <div class="char-count" id="cc-title">0/80</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Rubrique *</label><select id="ptqRubrique"><option value="">-- Choisir --</option></select></div>
+      <div class="form-group"><label>Sous-rubrique INSPIRE</label><select id="ptqSousRub"><option value="">-- Choisir --</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Auteur / Service</label><input type="text" id="ptqAuthor" maxlength="40" placeholder="DDT45 — Pôle SIG"/></div>
+      <div class="form-group"><label>IA cible</label><select id="ptqIA"><option value="">Non précisé</option><option>ChatGPT</option><option>Claude</option><option>Perplexity AI</option><option>Gemini</option><option>Copilot</option><option>Mistral</option></select></div>
+    </div>
+    <div class="form-group">
+      <label>Prompt complet *</label>
+      <textarea class="prompt-edit" id="ptqContent" oninput="countChars('ptqContent','cc-content',5000)"></textarea>
+      <div class="char-count" id="cc-content">0/5000</div>
+    </div>
+    <div class="form-group">
+      <label>Tags libres (séparés par virgule)</label>
+      <input type="text" id="ptqTags" placeholder="PLU, ZAN, QGIS…"/>
+      <div style="margin-top:5px;" id="quickTagsModal"></div>
+    </div>
+    <div class="form-group"><label>Source / contexte</label><input type="text" id="ptqSource" maxlength="100" placeholder="Retour terrain — 2025"/></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-full" onclick="savePromptToLib()">💾 Enregistrer</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modalAjout')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL VISUALISATION ===== -->
+<div class="modal-overlay" id="modalView">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="viewTitle">—</span>
+      <button class="modal-close" onclick="closeModal('modalView')">✕</button>
+    </div>
+    <div id="viewBody"></div>
+  </div>
+</div>
+
+<!-- ===== MODAL ÉDITION (admin) ===== -->
+<div class="modal-overlay" id="modalEdit">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏️ Modifier le prompt</span>
+      <button class="modal-close" onclick="closeModal('modalEdit')">✕</button>
+    </div>
+    <div class="form-group"><label>Titre *</label><input type="text" id="editTitle" maxlength="80"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Rubrique *</label><select id="editRubrique"></select></div>
+      <div class="form-group"><label>Sous-rubrique INSPIRE</label><select id="editSousRub"><option value="">-- Choisir --</option></select></div>
+    </div>
+    <div class="form-group"><label>Prompt complet *</label><textarea class="prompt-edit" id="editContent"></textarea></div>
+    <div class="form-group"><label>Tags</label><input type="text" id="editTags"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>IA cible</label><select id="editIA"><option value="">Non précisé</option><option>ChatGPT</option><option>Claude</option><option>Perplexity AI</option><option>Gemini</option><option>Copilot</option><option>Mistral</option></select></div>
+      <div class="form-group"><label>Source</label><input type="text" id="editSource" maxlength="100"/></div>
+    </div>
+    <input type="hidden" id="editId"/>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary btn-full" onclick="updatePromptInLib()">💾 Enregistrer</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modalEdit')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app">
+  <h1>Promptothèque Territoire 🌍</h1>
+  <p class="sub">Bibliothèque collaborative de prompts géomatiques — basée sur les thèmes et sous-thèmes INSPIRE</p>
+
+  <div class="api-bar">
+    <span class="api-badge local">🗃️ Promptothèque territoriale</span>
+    <span style="margin-left:auto;font-size:.68rem;color:#475569;" id="ptqCountBadge">Promptothèque : 0 prompt(s)</span>
+  </div>
+
+  <!-- ONGLETS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-requeteur',this)">🔍 Requéteur</button>
+    <button class="tab-btn" onclick="switchTab('tab-promptotheque',this)">📚 Promptothèque</button>
+    <button class="tab-btn" onclick="switchTab('tab-contribuer',this)">✍️ Contribuer</button>
+    <button class="tab-btn" onclick="switchTab('tab-admin',this)">🔐 Admin</button>
+  </div>
+
+  <!-- ===== ONGLET REQUÉTEUR ===== -->
+  <div class="tab-pane active" id="tab-requeteur">
+    <div class="card">
+      <label class="lbl" for="prompt">Votre question, requête ou besoin géomatique</label>
+      <textarea class="tall" id="prompt" placeholder="Ex : analyser des parcelles agricoles, croiser PLU et cadastre, rédiger un PV eau, étudier des nuisances..."></textarea>
+      <div id="detectTag" style="margin-top:6px;"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="autoFill()">🎲 Exemple aléatoire</button>
+        <button class="btn btn-outline btn-sm" onclick="clearPrompt()">🗑️ Effacer</button>
+        <button class="btn btn-success btn-sm" id="btnSaveToLib" style="display:none;" onclick="prefillAndOpenModal()">💾 Sauvegarder ce prompt</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="panel-title ia-color" style="justify-content:space-between;">
+        <span>🤖 Conseil IA</span>
+        <span class="badge-stt"><span class="dot dot-wait" id="dotIA"></span><span id="sttIA">En attente…</span></span>
+      </div>
+      <div class="conseil-panel" id="conseilIA"><div class="conseil-empty">Entrez une requête pour recevoir un conseil IA.</div></div>
+    </div>
+    <div class="card">
+      <div class="panel-title ia-color" style="justify-content:space-between;">
+        <span>🤖 Interroger l'IA en direct (OpenRouter)</span>
+      </div>
+      <div class="form-group">
+        <label>🔑 Clé API OpenRouter</label>
+        <input type="password" id="apiKey" placeholder="Laissez vide pour utiliser le mode démo local"/>
+      </div>
+      <button class="btn btn-primary" id="btnAskLiveAI" onclick="askLiveAI()">🤖 Interroger l'IA</button>
+      <div id="aiLiveResponse" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET PROMPTOTHÈQUE ===== -->
+  <div class="tab-pane" id="tab-promptotheque">
+    <div class="card">
+      <div class="panel-title gold-color">📚 Promptothèque — Bibliothèque collaborative</div>
+      <div class="ptq-toolbar">
+        <input class="ptq-search" type="text" id="ptqSearch" placeholder="🔍 Rechercher un prompt…" oninput="debounceRender()"/>
+        <div class="ptq-rub-dropdown" id="ptqRubDropdownWrap">
+          <button type="button" class="ptq-filter" id="ptqRubDropdownBtn" onclick="toggleRubDropdown(event)">📂 Toutes rubriques ▾</button>
+          <div class="ptq-rub-panel" id="ptqRubPanel"></div>
+        </div>
+        <div class="ptq-rub-dropdown" id="ptqSousRubDropdownWrap" style="position:relative;">
+          <button type="button" class="ptq-filter" id="ptqSousRubDropdownBtn" onclick="toggleSousRubDropdown(event)">📎 Tous sous-thèmes ▾</button>
+          <div class="sousrub-dropdown" id="ptqSousRubPanel"></div>
+        </div>
+        <select class="ptq-filter" id="ptqFilterIA" onchange="renderLib()">
+          <option value="">Toutes IA</option>
+          <option>ChatGPT</option><option>Claude</option><option>Perplexity AI</option>
+          <option>Gemini</option><option>Copilot</option><option>Mistral</option>
+        </select>
+        <select class="ptq-filter" id="ptqSort" onchange="renderLib()">
+          <option value="date">Plus récents</option>
+          <option value="uses">Plus utilisés</option>
+          <option value="stars">Mieux notés</option>
+          <option value="alpha">A–Z</option>
+        </select>
+        <span class="ptq-stats" id="ptqStats">0 prompt(s)</span>
+      </div>
+      <div id="ptqGrid" class="ptq-grid"></div>
+    </div>
+    <div style="text-align:center;margin-top:4px;">
+      <button class="btn btn-primary" onclick="switchTab('tab-contribuer',document.querySelectorAll('.tab-btn')[2])">➕ Ajouter un prompt</button>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET CONTRIBUER ===== -->
+  <div class="tab-pane" id="tab-contribuer">
+    <div class="card">
+      <div class="panel-title gold-color">✍️ Contribuer à la Promptothèque</div>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">
+        Rédigez votre prompt et enregistrez-le dans la bibliothèque. Les prompts officiels servent de base.
+      </p>
+      <div class="form-group">
+        <label>Titre du prompt *</label>
+        <input type="text" id="cTitle" maxlength="80" placeholder="Ex : Diagnostic ZAN — croiser PLU et occupation réelle" oninput="countChars('cTitle','cc-ctitle',80)"/>
+        <div class="char-count" id="cc-ctitle">0/80</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Rubrique géomatique *</label><select id="cRubrique" onchange="updateContribSousRub()"><option value="">-- Choisir --</option></select></div>
+        <div class="form-group"><label>Sous-rubrique INSPIRE</label><select id="cSousRub"><option value="">-- Choisir --</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Auteur / Service</label><input type="text" id="cAuthor" maxlength="40" placeholder="DDT45 — Pôle SIG"/></div>
+        <div class="form-group"><label>IA cible recommandée</label><select id="cIA"><option value="">Non précisé</option><option>ChatGPT</option><option>Claude</option><option>Perplexity AI</option><option>Gemini</option><option>Copilot</option><option>Mistral</option></select></div>
+      </div>
+      <div class="form-group">
+        <label>Prompt complet *
+          <span style="font-size:.65rem;color:var(--muted);font-weight:400;margin-left:8px;">
+            — <a href="#" style="color:var(--ia);font-size:.65rem;" onclick="importFromRequeteur();return false;">⬆️ Importer depuis le Requéteur</a>
+          </span>
+        </label>
+        <textarea class="prompt-edit" id="cContent"
+          placeholder="Structure recommandée :&#10;Groupe : …&#10;Environnement : …&#10;Objectif : …&#10;Données : …&#10;Rôle de l'IA : …&#10;Action : …&#10;Format : …&#10;Tonalité : …"
+          oninput="countChars('cContent','cc-ccontent',5000)"></textarea>
+        <div class="char-count" id="cc-ccontent">0/5000</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Source / contexte</label><input type="text" id="cSource" maxlength="100" placeholder="Retour terrain — 2025"/></div>
+      </div>
+      <div class="form-group">
+        <label>Tags libres (séparés par virgule)</label>
+        <input type="text" id="cTags" placeholder="PLU, ZAN, QGIS, parcellaire…"/>
+        <div style="margin-top:5px;" id="cQuickTags"></div>
+      </div>
+      <hr class="sep"/>
+      <div class="panel-title" style="color:#64748b;margin-bottom:10px;">🏗️ Charger un thème officiel comme base</div>
+      <div class="form-row" style="margin-bottom:10px;">
+        <select id="templatePicker" onchange="loadTemplate()"><option value="">-- Choisir un thème --</option></select>
+        <button class="btn btn-outline btn-sm" onclick="loadTemplate()">📋 Charger</button>
+      </div>
+      <button class="btn btn-gold btn-full" onclick="contribuerSave()">💾 Enregistrer dans la Promptothèque</button>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET ADMIN (protégé) ===== -->
+  <div class="tab-pane" id="tab-admin">
+    <div class="admin-login-box" id="adminLoginBox">
+      <div style="font-size:2.5rem;margin-bottom:10px;">🔐</div>
+      <h2>Accès Administrateur</h2>
+      <p>Réservé à la gestion de la Promptothèque.<br>Entrez le mot de passe administrateur.</p>
+      <div class="form-group" style="text-align:left;">
+        <label>Mot de passe</label>
+        <input type="password" id="adminPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter') checkAdminPwd()"/>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="checkAdminPwd()" style="margin-top:4px;">🔓 Se connecter</button>
+      <div id="adminLoginError" style="color:var(--err);font-size:.75rem;margin-top:10px;display:none;">❌ Mot de passe incorrect.</div>
+    </div>
+
+    <div class="admin-panel" id="adminPanel">
+      <div class="admin-header">
+        <div class="admin-title">🛠️ Panneau Administrateur</div>
+        <button class="btn btn-outline btn-sm" onclick="logoutAdmin()">🔒 Déconnexion</button>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--ia);">📊 Statistiques</div>
+        <div class="admin-stat-grid" id="adminStats"></div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--ok);">📤 Export de la Promptothèque</div>
+        <p style="font-size:.78rem;color:var(--muted);margin-bottom:12px;">Téléchargez l'ensemble des prompts pour archivage ou redistribution.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="exportLib()">📥 Exporter en JSON</button>
+          <button class="btn btn-outline" onclick="exportCSV()">📊 Exporter en CSV</button>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--gold);">📋 Gestion des prompts</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input class="ptq-search" type="text" id="adminSearch" placeholder="🔍 Filtrer…" oninput="renderAdminTable()" style="flex:1;min-width:160px;"/>
+          <select class="ptq-filter" id="adminFilterRub" onchange="renderAdminTable()"><option value="">Toutes rubriques</option></select>
+          <button class="btn btn-gold btn-sm" onclick="loadOfficialPrompts()">⭐ Charger prompts officiels</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table">
+            <thead><tr>
+              <th>Titre</th><th>Rubrique</th><th>INSPIRE</th><th>IA</th><th>Auteur</th>
+              <th>Date</th><th>⭐</th><th>🚀</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--err);">⚠️ Zone de danger</div>
+        <p style="font-size:.78rem;color:var(--muted);margin-bottom:12px;">
+          Ces actions sont <strong>irréversibles</strong>. Exportez vos données avant toute suppression.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-warn btn-sm" onclick="resetUserPrompts()">🗑️ Supprimer uniquement les prompts utilisateurs</button>
+          <button class="btn btn-danger btn-sm" onclick="resetLib()">💣 Vider toute la Promptothèque</button>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--muted);">🔑 Changer le mot de passe admin</div>
+        <div class="form-row" style="max-width:440px;">
+          <div class="form-group"><label>Nouveau mot de passe</label><input type="password" id="newPwd1" placeholder="Nouveau…"/></div>
+          <div class="form-group"><label>Confirmer</label><input type="password" id="newPwd2" placeholder="Confirmer…"/></div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="changePwd()">🔑 Mettre à jour</button>
+        <div id="pwdFeedback" style="font-size:.75rem;margin-top:8px;display:none;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   MOT DE PASSE ADMIN (stocké en localStorage, modifiable)
+================================================================ */
+const ADMIN_PWD_KEY = "ptq_territoire_admin_pwd";
+const DEFAULT_PWD   = "territoire2025";
+
+function getAdminPwd(){ return localStorage.getItem(ADMIN_PWD_KEY) || DEFAULT_PWD; }
+
+function checkAdminPwd(){
+  const v = document.getElementById("adminPwd").value;
+  const err = document.getElementById("adminLoginError");
+  if(v === getAdminPwd()){
+    document.getElementById("adminLoginBox").style.display = "none";
+    document.getElementById("adminPanel").classList.add("visible");
+    renderAdminStats(); renderAdminTable();
+    err.style.display = "none";
+    document.getElementById("adminPwd").value = "";
+  } else {
+    err.style.display = "block";
+    document.getElementById("adminPwd").value = "";
+  }
+}
+
+function logoutAdmin(){
+  document.getElementById("adminLoginBox").style.display = "";
+  document.getElementById("adminPanel").classList.remove("visible");
+}
+
+function changePwd(){
+  const p1 = document.getElementById("newPwd1").value.trim();
+  const p2 = document.getElementById("newPwd2").value.trim();
+  const fb = document.getElementById("pwdFeedback"); fb.style.display = "block";
+  if(!p1){ fb.style.color="var(--err)"; fb.textContent="❌ Mot de passe vide."; return; }
+  if(p1 !== p2){ fb.style.color="var(--err)"; fb.textContent="❌ Les mots de passe ne correspondent pas."; return; }
+  localStorage.setItem(ADMIN_PWD_KEY, p1);
+  fb.style.color="var(--ok)"; fb.textContent="✅ Mot de passe mis à jour.";
+  document.getElementById("newPwd1").value=""; document.getElementById("newPwd2").value="";
+  setTimeout(()=>{ fb.style.display="none"; }, 3000);
+}
+
+const OPENROUTER_KEY_STORAGE = "ptq_territoire_openrouter_key";
+function loadApiKey(){
+  const el = document.getElementById("apiKey");
+  if(!el) return;
+  const saved = localStorage.getItem(OPENROUTER_KEY_STORAGE);
+  if(saved) el.value = saved;
+  el.addEventListener("input", ()=>{ localStorage.setItem(OPENROUTER_KEY_STORAGE, el.value.trim()); });
+}
+
+/* ================================================================
+   THÈMES GEODRAFT + SOUS-RUBRIQUES INSPIRE
+================================================================ */
+const SOUS_RUB_INSPIRE = {
+  A_AGRICULTURE:["Installations agricoles et aquacoles","Exploitations agricoles","Parcelles PAC","Pratiques culturales","Zonages agricoles"],
+  B_AIR_CLIMAT:["Conditions atmosphériques","Caractéristiques météorologiques","Qualité de l'air","Émissions atmosphériques","Données climatiques"],
+  C_AMENAGEMENT_URBANISME:["Utilisation des sols","Bâtiments","Zones de gestion/restriction","Documents d'urbanisme","PLU/PLUi","SCOT","Zonages réglementaires"],
+  D_CULTURE_SOCIETE_SERVICE:["Services d'utilité publique","Équipements culturels","Patrimoine","Santé et sécurité","Services publics"],
+  E_DONNEE_GENERIQUE:["Systèmes de coordonnées","Systèmes de mailles","Noms géographiques","Unités administratives","Adresses","Parcelles cadastrales","Ortho-imagerie","Altitude","Occupation des sols"],
+  F_EAU:["Hydrographie","Cours d'eau","Zones humides","Captages","Assainissement","Caractéristiques océanographiques","Bassins versants"],
+  G_FONCIER_SOL:["Parcelles cadastrales","Sols","Propriété foncière","Droits du sol","Servitudes","MAJIC/PCI"],
+  H_FORET:["Occupation des sols forestiers","Massifs boisés","Essences","Risque incendie","Gestion forestière"],
+  I_HABITAT_POLITIQUE_DE_LA_VILLE:["Bâtiments","Distribution de la population","Quartiers prioritaires","Logement","Rénovation urbaine","IRIS","NPNRU"],
+  J_MER_LITTORAL:["Régions maritimes","Trait de côte","Érosion","Submersion","Domaine public maritime","Zones côtières"],
+  K_NATURE_PAYSAGE_BIODIVERSITE:["Sites protégés","Régions biogéographiques","Habitats et biotopes","Répartition des espèces","Trames vertes/bleues","Corridors écologiques","ZNIEFF","Natura 2000"],
+  L_NUISANCE:["Installations de suivi","Bruit","Pollution lumineuse","Odeurs","ICPE","Zones sensibles"],
+  M_RESEAU_ENERGIE_DIVERS:["Ressources énergétiques","Réseaux électriques","Gaz","Chaleur","Énergies renouvelables","PCAET"],
+  N_RISQUE:["Zones à risque naturel","Inondation","Mouvement de terrain","Incendie","Alerte","PPR","Vigilance"],
+  O_SITE_INDUSTRIEL_PRODUCTION:["Installations de production","Sites industriels","Ressources minérales","ICPE","Zones d'activités"],
+  P_SOCIO_ECONOMIE:["Unités statistiques","Distribution démographique","Emploi","Revenus","INSEE","Bassins de vie"],
+  Q_TRANSPORTS_DEPLACEMENT:["Réseaux de transport","Mobilité douce","Pistes cyclables","Transports en commun","Accessibilité","Flux"],
+  R_TRANSPORTS_INFRASTRUCTURE:["Réseaux de transport","Routes","Voies ferrées","Ouvrages d'art","Capacité","Logistique"],
+  X_DONNEES_NON_SPATIALISEES:["Unités statistiques","Données tabulaires","Géocodage","Qualité de données","Enrichissement attributaire"]
+};
+
+const GEODRAFT_THEMES = {
+  A_AGRICULTURE:{
+    label:"Agriculture", rubrique:"A_AGRICULTURE",
+    inspire:"Annexe III — Installations agricoles et aquacoles",
+    keywords:["agriculture","pac","parcelle agricole","zan","prairie","culture","irrigation","exploitations agricoles","zonages agricoles"],
+    meilleureia:"ChatGPT",
+    pourquoiia:"Adapté à la rédaction structurée, aux synthèses réglementaires et à la reformulation de prompts métier.",
+    verdictcourt:"Thème agricole détecté.",
+    conseil:"Précise les données PAC, les surfaces et les zonages PLUi pour obtenir un diagnostic plus utile.",
+    astuce:"Ajoute les champs PARCELLE_ID, CULTURE, SURFACE_HA, STATUT_ZAN et IRRIGATION.",
+    prompt:`Exemple de prompt — A_AGRICULTURE
+Groupe : Géomaticien DDT(M) ou technicien agricole, niveau BAC+3, expert QGIS et foncier rural.
+Environnement : QGIS 3.x, table Excel PAC et zonages agricoles (SAU, prairies, cultures), analyse ZAN (Zéro Artificialisation Nette).
+Objectif : Identifier les parcelles en conflit entre usages agricoles et urbanisation, et proposer des mesures d'aménagement pour renforcer la conformité ZAN.
+Données : Excel PAC (PARCELLE_ID, CULTURE, SURFACE_HA, STATUT_ZAN, IRRIGATION) et GeoPackage IGN en Lambert 93 (parcellaire agricole, zonages PLUi, zones à risques).
+Rôle de l'IA : Ingénieur agronome et urbaniste DDT, spécialiste de la planification agricole et de la réglementation ZAN.
+Action : Analyser les données PAC et PLUi, calculer les surfaces agricoles exposées aux risques d'artificialisation, et générer 3 mesures d'aménagement prioritaire avec justification réglementaire.
+Format : CSV QGIS (colonnes : MESURE, SURFACE_HA, MOTIF_RÉGLEMENTAIRE) et une synthèse de 200 mots exposant les enjeux ZAN, les conflits identifiés et les recommandations.
+Tonalité : Technique, réglementaire et constructive.`
+  },
+  B_AIR_CLIMAT:{
+    label:"Air et climat", rubrique:"B_AIR_CLIMAT",
+    inspire:"Annexe III — Conditions atmosphériques, Caractéristiques météorologiques",
+    keywords:["air","climat","co2","pm10","météo","qualité de l'air","pcaet","vulnérabilité climatique","émissions atmosphériques"],
+    meilleureia:"Perplexity AI",
+    pourquoiia:"Pertinent pour croiser des indicateurs récents et produire une synthèse sourcée.",
+    verdictcourt:"Thème air-climat détecté.",
+    conseil:"Précise les émissions, les stations météo et les indicateurs de qualité de l'air.",
+    astuce:"Ajoute les communes, les valeurs CO2_TON, PM10_TON et INDICE_QUAL_AIR.",
+    prompt:`Exemple de prompt — B_AIR_CLIMAT
+Groupe : Géomaticien DREAL ou chargé d'études environnementales, niveau BAC+3, expert QGIS et indicateurs air-climat.
+Environnement : QGIS 3.x, table Excel d'émissions atmosphériques, couches SIG de zones climatiques, stations météo et indicateurs de qualité de l'air.
+Objectif : Analyser la distribution spatiale des émissions et identifier les zones à forte vulnérabilité climatique afin de proposer des actions d'atténuation ou de suivi prioritaire.
+Données : Excel AIR_CLIMAT (COMMUNE, CO2_TON, PM10_TON, TEMP_MOY, INDICE_QUAL_AIR) et GeoPackage Météo-France en Lambert 93 (zones climatiques, périmètres de surveillance, stations de mesure).
+Rôle de l'IA : Expert en climat et qualité de l'air au sein d'une DREAL, spécialisé dans l'analyse des indicateurs environnementaux et la planification territoriale bas-carbone.
+Action : Croiser les données climat-air, détecter les 3 communes présentant les plus fortes émissions ou vulnérabilités, et proposer 3 mesures d'atténuation chiffrées avec surface ou population concernée.
+Format : CSV QGIS (colonnes : MESURE, INDICATEUR, MOTIF_ENVIRONNEMENTAL) et une synthèse de 200 mots présentant les constats, enjeux et recommandations.
+Tonalité : Technique, analytique et environnementale, adaptée à un rapport DREAL ou PCAET.`
+  },
+  C_AMENAGEMENT_URBANISME:{
+    label:"Aménagement et urbanisme", rubrique:"C_AMENAGEMENT_URBANISME",
+    inspire:"Annexe III — Utilisation des sols, Bâtiments, Zones de gestion/restriction",
+    keywords:["urbanisme","plu","plui","scot","zonage","zan","aménagement","occupation du sol","risque inond","document d'urbanisme"],
+    meilleureia:"Claude",
+    pourquoiia:"Très adapté à la structuration de diagnostics réglementaires et aux amendements rédigés proprement.",
+    verdictcourt:"Thème urbanisme détecté.",
+    conseil:"Précise les zones PLU, les surfaces et les contraintes réglementaires à croiser.",
+    astuce:"Ajoute les champs ZONE, SURFACE_HA et RISQUE_INOND.",
+    prompt:`Exemple de prompt — C_AMENAGEMENT_URBANISME
+Groupe : Géomaticien DDT ou urbaniste, niveau BAC+3, expert QGIS PLU.
+Environnement : QGIS 3.x, Excel PLU et analyse du zonage ZAN (Zéro Artificialisation Nette).
+Objectif : Identifier les conflits de PLU et proposer des amendements via un export CSV QGIS.
+Données : Excel PLU (ZONE, SURFACE_HA, RISQUE_INOND) et GeoPackage de l'IGN en Lambert 93.
+Rôle de l'IA : Urbaniste DDT certifié, spécialiste de la réglementation ZAN.
+Action : Analyser les données et générer 3 amendements avec des calculs de surfaces.
+Format : CSV QGIS (colonnes : AMENDEMENT, SURFACE, MOTIF) et une synthèse de 200 mots.
+Tonalité : Technique, réglementaire et constructive.`
+  },
+  D_CULTURE_SOCIETE_SERVICE:{
+    label:"Culture, société et services", rubrique:"D_CULTURE_SOCIETE_SERVICE",
+    inspire:"Annexe III — Services d'utilité publique, Santé et sécurité des personnes",
+    keywords:["culture","service public","équipement","patrimoine","lieu de culte","social","équipements culturels","services publics"],
+    meilleureia:"Claude",
+    pourquoiia:"Bon pour les diagnostics territoriaux structurés et la rédaction de recommandations claires.",
+    verdictcourt:"Thème culture et services détecté.",
+    conseil:"Précise les équipements, les zones d'habitat et les périmètres de service.",
+    astuce:"Ajoute TYPE_EQUIPEMENT, CAPACITE, DIST_POP_KM et FREQUENTATION.",
+    prompt:`Exemple de prompt — D_CULTURE_SOCIETE_SERVICE
+Groupe : Géomaticien DDT(M) ou urbaniste territorial, niveau BAC+3, expert QGIS et aménagement local.
+Environnement : QGIS 3.x, table Excel des équipements culturels et sociaux, couches SIG des zones d'habitat et périmètres de services publics.
+Objectif : Identifier les déséquilibres territoriaux en matière d'accès aux équipements culturels et services publics, et proposer des actions d'amélioration territoriale.
+Données : Excel CULT_SOC_SERV (COMMUNE, TYPE_EQUIPEMENT, CAPACITE, DIST_POP_KM, FREQUENTATION) et GeoPackage IGN en Lambert 93 (zones urbaines, IRIS, patrimoine classé, lieux de culte).
+Rôle de l'IA : Aménageur du territoire au sein d'une DDT, spécialiste des infrastructures sociales, culturelles et patrimoniales.
+Action : Analyser la couverture spatiale des équipements, détecter les 3 zones les moins bien desservies ou présentant une inégalité de service, et proposer 3 projets ou réaménagements avec calcul des populations concernées.
+Format : CSV QGIS (colonnes : PROJET, POPULATION_CONCERNEE, MOTIF_SOCIAL) et une synthèse de 200 mots présentant les inégalités observées, les besoins identifiés et les recommandations d'aménagement.
+Tonalité : Technique, territoriale et constructive, adaptée à un diagnostic de planification communale ou intercommunale.`
+  },
+  E_DONNEE_GENERIQUE:{
+    label:"Données de référence", rubrique:"E_DONNEE_GENERIQUE",
+    inspire:"Annexe I — Systèmes de coordonnées, Mailles, Noms géographiques, Unités administratives, Adresses, Parcelles cadastrales · Annexe II — Ortho-imagerie, Altitude, Occupation des sols",
+    keywords:["référentiel","commune","insee","code insee","fond de plan","limite administrative","géographique","cohérence","exhaustivité"],
+    meilleureia:"Claude",
+    pourquoiia:"Adapté au contrôle qualité, à la structuration et aux corrections documentées.",
+    verdictcourt:"Thème données de référence détecté.",
+    conseil:"Précise les codes INSEE, les emprises et les incohérences attendues.",
+    astuce:"Ajoute ID_OBJET, TYPE_ZONE, CODE_INSEE, NOM_COMMUNE et SURFACE_HA.",
+    prompt:`Exemple de prompt — E_DONNEE_GENERIQUE
+Groupe : Géomaticien DDT(M) ou administrateur SIG, niveau BAC+3, expert QGIS et référentiels géographiques.
+Environnement : QGIS 3.x, tables Excel listant les emprises d'étude, fonds de plan IGN/Géoplateforme, limites administratives (communes, EPCI, départements, régions).
+Objectif : Contrôler la cohérence et l'exhaustivité des données de projet par rapport aux référentiels administratifs et géographiques officiels, et proposer des corrections ou compléments.
+Données : Excel DONNEE_GENERIQUE (ID_OBJET, TYPE_ZONE, CODE_INSEE, NOM_COMMUNE, SURFACE_HA) et GeoPackage de référentiels (communes, EPCI, départements, fonds de plan IGN en Lambert 93).
+Rôle de l'IA : Référent géomatique ministériel, spécialiste des référentiels de base (limites administratives, fonds de plan, codes INSEE) et de leur usage dans les études territoriales.
+Action : Analyser les correspondances entre les objets du projet et les référentiels, détecter 3 types d'anomalies (codes INSEE, emprises hors commune, surfaces incohérentes) et proposer des corrections documentées.
+Format : CSV QGIS (colonnes : ANOMALIE, OBJET_CONCERNE, PROPOSITION_CORRECTION) et une synthèse de 200 mots décrivant les contrôles réalisés et les ajustements recommandés.
+Tonalité : Technique, normative et structurée, adaptée à un contexte de gestion de référentiels géographiques et de contrôle de qualité de données.`
+  },
+  F_EAU:{
+    label:"Eau", rubrique:"F_EAU",
+    inspire:"Annexe I — Hydrographie · Annexe III — Caractéristiques océanographiques",
+    keywords:["eau","hydrographique","captage","assainissement","zone humide","débit","arrêté","loire","pollution de l'eau","milieu aquatique"],
+    meilleureia:"ChatGPT",
+    pourquoiia:"Adapté aux textes formels, aux contrôles et à la rédaction administrative.",
+    verdictcourt:"Thème eau détecté.",
+    conseil:"Précise le débit autorisé, le débit réel et les coordonnées de la station.",
+    astuce:"Ajoute l'arrêté préfectoral et les éléments de conformité.",
+    prompt:`Exemple de prompt — F_EAU
+Groupe : Policier de l'eau, technicien de terrain, utilisateur basique Excel/QGIS.
+Environnement : Excel de mesures et PDF d'un arrêté préfectoral pour le contrôle de conformité de la Loire.
+Objectif : Vérifier une dérogation et rédiger un procès-verbal (PV) d'infractions prêt pour signature.
+Données : Excel (Débit autorisé : 5m³/s vs Débit réel : 7m³/s, coordonnées station) et Arrêté 2025.
+Rôle de l'IA : Policier de l'eau assermenté, expert en loi sur l'eau.
+Action : Vérifier la conformité réglementaire et rédiger le PV complet.
+Format : Document Word PV (template DINUM) incluant faits, infractions, sanctions et carte extraite.
+Tonalité : Formelle, administrative et incontestable.`
+  },
+  G_FONCIER_SOL:{
+    label:"Foncier et sol", rubrique:"G_FONCIER_SOL",
+    inspire:"Annexe I — Parcelles cadastrales · Annexe III — Sols",
+    keywords:["foncier","cadastre","majic","pci","parcelle","propriétaire","droit du sol","occupation des sols","servitude"],
+    meilleureia:"Claude",
+    pourquoiia:"Pertinent pour l'analyse réglementaire, le croisement foncier et les recommandations pragmatiques.",
+    verdictcourt:"Thème foncier-sol détecté.",
+    conseil:"Précise les parcelles, les droits du sol et l'occupation réelle.",
+    astuce:"Ajoute PARCELLE, PROPRIETAIRE, SURFACE_HA, DROIT_SOL et TYPE_OCCUP_SOL.",
+    prompt:`Exemple de prompt — G_FONCIER_SOL
+Groupe : Géomaticien DDT(M) ou instructeur ADS, niveau BAC+3, expert QGIS et données cadastrales/foncières.
+Environnement : QGIS 3.x, parcellaire cadastral, données MAJIC/PCI, couches d'occupation des sols et documents d'urbanisme (PLU/PLUi).
+Objectif : Analyser la cohérence entre propriété foncière, droits du sol et occupation effective, afin d'identifier des situations à risque.
+Données : Excel FONCIER_SOL (PARCELLE, PROPRIETAIRE, SURFACE_HA, DROIT_SOL, TYPE_OCCUP_SOL) et GeoPackage cadastral/PLU en Lambert 93.
+Rôle de l'IA : Spécialiste foncier et urbanisme réglementaire en DDT.
+Action : Croiser parcellaire, droits du sol et occupation réelle, détecter 3 types de situations problématiques et proposer des ajustements ou recommandations.
+Format : CSV QGIS (colonnes : SITUATION, PARCELLE_CONCERNEE, RECOMMANDATION) et une synthèse de 200 mots.
+Tonalité : Technique, réglementaire et pragmatique.`
+  },
+  H_FORET:{
+    label:"Forêt", rubrique:"H_FORET",
+    inspire:"Annexe II — Occupation des sols (couvert forestier)",
+    keywords:["forêt","massif","boisé","essence","incendie","feu de forêt","densité","vulnérabilité forestière"],
+    meilleureia:"Claude",
+    pourquoiia:"Bon pour un diagnostic technique et des mesures de prévention structurées.",
+    verdictcourt:"Thème forêt détecté.",
+    conseil:"Précise les essences, la densité et les classes de risque incendie.",
+    astuce:"Ajoute ID_MASSIF, ESSENCE_DOMINANTE, SURFACE_HA, DENSITE et CLASSE_RISQUE_INCENDIE.",
+    prompt:`Exemple de prompt — H_FORET
+Groupe : Géomaticien DDT(M) ou technicien forestier, niveau BAC+3, expert QGIS et gestion forestière.
+Environnement : QGIS 3.x, couches SIG de massifs forestiers, occupation du sol, données sur les risques incendie et les essences.
+Objectif : Analyser la structure des zones boisées et leur vulnérabilité au risque incendie afin de proposer des actions de gestion ou de prévention prioritaires.
+Données : Excel FORET (ID_MASSIF, ESSENCE_DOMINANTE, SURFACE_HA, DENSITE, CLASSE_RISQUE_INCENDIE) et GeoPackage en Lambert 93.
+Rôle de l'IA : Ingénieur forestier spécialisé en aménagement et prévention des incendies de forêt.
+Action : Croiser les données d'essences, de densité et de risque, identifier 3 massifs ou secteurs prioritaires et proposer 3 mesures de gestion ou de prévention.
+Format : CSV QGIS (colonnes : MESURE, SURFACE_HA, MOTIF_FORESTIER_INCENDIE) et une synthèse de 200 mots.
+Tonalité : Technique, environnementale et opérationnelle.`
+  },
+  I_HABITAT_POLITIQUE_DE_LA_VILLE:{
+    label:"Habitat et politique de la ville", rubrique:"I_HABITAT_POLITIQUE_DE_LA_VILLE",
+    inspire:"Annexe III — Bâtiments, Distribution de la population et démographie",
+    keywords:["habitat","logement","qpv","anru","quartier prioritaire","parc immobilier","rénovation","vacance","dégradation énergétique"],
+    meilleureia:"Claude",
+    pourquoiia:"Adapté aux diagnostics territoriaux et aux recommandations opérationnelles de renouvellement urbain.",
+    verdictcourt:"Thème habitat détecté.",
+    conseil:"Précise les quartiers prioritaires, les IRIS et les indicateurs de qualité du parc.",
+    astuce:"Ajoute IRIS_CODE, TYPE_LOGEMENT, ANNEECONSTR, TAUX_OCCUP et QUALITE_ENERGETIQUE.",
+    prompt:`Exemple de prompt — I_HABITAT_POLITIQUE_DE_LA_VILLE
+Groupe : Géomaticien DDT(M) ou chargé d'études habitat, niveau BAC+3, expert QGIS et politique de la ville.
+Environnement : QGIS 3.x, données parc immobilier, couches SIG des quartiers prioritaires (QPV/QP), zonages urbains et IRIS.
+Objectif : Analyser l'état du parc habitat dans les quartiers prioritaires et proposer des actions d'amélioration ciblées.
+Données : Excel HABITAT_POLVILLE (IRIS_CODE, TYPE_LOGEMENT, ANNEECONSTR, TAUX_OCCUP, QUALITE_ENERGETIQUE) et GeoPackage en Lambert 93.
+Rôle de l'IA : Expert habitat et politique de la ville en DDT, spécialisé dans les programmes de renouvellement urbain.
+Action : Croiser données habitat et quartiers prioritaires, identifier 3 IRIS ou quartiers critiques et proposer 3 actions prioritaires.
+Format : CSV QGIS (colonnes : ACTION, POPULATION_CONCERNEE, MOTIF_HABITAT) et une synthèse de 200 mots.
+Tonalité : Technique, sociale et opérationnelle.`
+  },
+  J_MER_LITTORAL:{
+    label:"Mer et littoral", rubrique:"J_MER_LITTORAL",
+    inspire:"Annexe III — Régions maritimes, Caractéristiques océanographiques",
+    keywords:["littoral","mer","trait de côte","érosion","submersion","znieff marines","domaine public maritime","risque côtier"],
+    meilleureia:"Claude",
+    pourquoiia:"Pertinent pour les diagnostics d'évolution du trait de côte et l'adaptation territoriale.",
+    verdictcourt:"Thème mer-littoral détecté.",
+    conseil:"Précise le trait de côte, l'érosion et les pressions d'usage.",
+    astuce:"Ajoute LONGUEUR_COTE_KM, TAUX_EROSION_M_AN, USAGE_PRINCIPAL et RISQUE_SUBMERSION.",
+    prompt:`Exemple de prompt — J_MER_LITTORAL
+Groupe : Géomaticien DDT(M) ou chargé d'études littoral, niveau BAC+3, expert QGIS et données maritimes.
+Environnement : QGIS 3.x, données trait de côte, couches SIG des zones côtières, usages marins et aléa érosion marine.
+Objectif : Analyser l'évolution du trait de côte et les pressions d'usage pour identifier les zones vulnérables et proposer des mesures d'adaptation.
+Données : Excel MER_LITTORAL (ID_ZONE, LONGUEUR_COTE_KM, TAUX_EROSION_M_AN, USAGE_PRINCIPAL, RISQUE_SUBMERSION) et GeoPackage en Lambert 93.
+Rôle de l'IA : Expert en gestion du littoral et aménagement maritime en DDT(M).
+Action : Analyser l'érosion et les conflits d'usage, détecter 3 secteurs littoraux critiques et proposer 3 mesures de gestion.
+Format : CSV QGIS (colonnes : MESURE, LONGUEUR_COTE_KM, MOTIF_LITTORAL) et une synthèse de 200 mots.
+Tonalité : Technique, réglementaire et prospective.`
+  },
+  K_NATURE_PAYSAGE_BIODIVERSITE:{
+    label:"Nature, paysage et biodiversité", rubrique:"K_NATURE_PAYSAGE_BIODIVERSITE",
+    inspire:"Annexe I — Sites protégés · Annexe III — Régions biogéographiques, Habitats et biotopes, Répartition des espèces, Installations de suivi, Zones à risque naturel",
+    keywords:["biodiversité","corridor","trame verte","trame bleue","espace naturel","zone protégée","paysage","corridor écologique"],
+    meilleureia:"Claude",
+    pourquoiia:"Bien adapté aux analyses naturalistes et à la priorisation de mesures de restauration.",
+    verdictcourt:"Thème biodiversité détecté.",
+    conseil:"Précise les continuités écologiques et les secteurs à restaurer.",
+    astuce:"Ajoute des données de corridor, de continuité écologique et de zonages protégés.",
+    prompt:`Exemple de prompt — K_NATURE_PAYSAGE_BIODIVERSITE
+Groupe : Chargé de mission OFB (Office Français de la Biodiversité), naturaliste, utilisateur QGIS intermédiaire.
+Environnement : QGIS, données OFB et cartographie des corridors écologiques.
+Objectif : Cartographier un corridor et proposer 3 mesures de restauration.
+Données : GeoPackage forêt Île-de-France (Coordonnées WGS84, continuité faible).
+Rôle de l'IA : Naturaliste OFB expert en trames vertes et bleues.
+Action : Analyser la continuité écologique et générer des mesures prioritaires.
+Format : GeoJSON QGIS et tableau des 3 mesures (action, coût, bénéfice).
+Tonalité : Scientifique, opérationnelle et priorisée.`
+  },
+  L_NUISANCE:{
+    label:"Nuisances", rubrique:"L_NUISANCE",
+    inspire:"Annexe III — Santé et sécurité, Installations de suivi, Installations de production et sites industriels",
+    keywords:["bruit","nuisance","pollution lumineuse","odeur","icpe","zones sensibles","niveau db","luminance"],
+    meilleureia:"Claude",
+    pourquoiia:"Adapté aux diagnostics de nuisance, aux normes et aux mesures d'atténuation.",
+    verdictcourt:"Thème nuisances détecté.",
+    conseil:"Précise le type de nuisance, les populations exposées et les zones sensibles.",
+    astuce:"Ajoute ID_SOURCE, TYPE_NUISANCE, NIVEAU_DB_LUX, POP_EXPOSEE et ZONE_SENSIBLE.",
+    prompt:`Exemple de prompt — L_NUISANCE
+Groupe : Géomaticien DDT(M) ou chargé d'études environnementales, niveau BAC+3, expert QGIS et cartographie des nuisances.
+Environnement : QGIS 3.x, couches SIG de bruit stratégique, pollution lumineuse, zones industrielles et zones sensibles.
+Objectif : Identifier les zones d'implantation critique des nuisances et proposer des mesures d'atténuation.
+Données : Excel NUISANCE (ID_SOURCE, TYPE_NUISANCE, NIVEAU_DB_LUX, POP_EXPOSEE, ZONE_SENSIBLE) et GeoPackage en Lambert 93.
+Rôle de l'IA : Expert environnemental en DDT, spécialisé dans les études d'impact nuisances.
+Action : Croiser sources de nuisances et zones sensibles, détecter 3 situations critiques et proposer 3 mesures d'atténuation.
+Format : CSV QGIS (colonnes : MESURE, POPULATION_IMPACTEE, MOTIF_NUISANCE) et une synthèse de 200 mots.
+Tonalité : Technique, réglementaire et préventive.`
+  },
+  M_RESEAU_ENERGIE_DIVERS:{
+    label:"Réseaux d'énergie et divers", rubrique:"M_RESEAU_ENERGIE_DIVERS",
+    inspire:"Annexe III — Ressources énergétiques, Services d'utilité publique",
+    keywords:["énergie","réseau","électricité","gaz","chaleur","renouvelable","pcaet","mix énergétique","co2"],
+    meilleureia:"ChatGPT",
+    pourquoiia:"Bien adapté aux calculs d'optimisation, à la synthèse et à la structuration de tableaux décisionnels.",
+    verdictcourt:"Thème énergie détecté.",
+    conseil:"Précise la consommation, le mix actuel et l'objectif de réduction CO2.",
+    astuce:"Ajoute les valeurs de consommation, le budget et les hypothèses de production.",
+    prompt:`Exemple de prompt — M_RESEAU_ENERGIE_DIVERS
+Groupe : Ingénieur PCAET, analyste énergie, expert Excel/QGIS.
+Environnement : Excel de consommation RTE et QGIS territoires pour la planification des énergies renouvelables.
+Objectif : Optimiser le mix solaire/éolien et calculer la réduction de CO2.
+Données : Données d'une commune de 10k habitants (Conso 2025 : 150GWh, Mix actuel : 60% fossile) avec un budget de 5M€.
+Rôle de l'IA : Ingénieur RTE/PCAET certifié en transition énergétique.
+Action : Calculer une optimisation visant -20% de CO2 et produire un tableau de puissances.
+Format : Tableau Excel pivot (MW, GWh_prod, CO2_évité_t) et rapport d'une demi-page.
+Tonalité : Chiffrée, réaliste et décisionnelle.`
+  },
+  N_RISQUE:{
+    label:"Risques", rubrique:"N_RISQUE",
+    inspire:"Annexe III — Zones à risque naturel, Santé et sécurité, Zones de gestion/restriction",
+    keywords:["risque","inondation","ppr","vigilance orange","aléa","mouvement de terrain","alerte","submersion","crue"],
+    meilleureia:"Perplexity AI",
+    pourquoiia:"Utile pour les alertes récentes, les données à jour et les références vérifiables.",
+    verdictcourt:"Thème risques détecté.",
+    conseil:"Précise le type de risque, les communes impactées et la date de l'évènement.",
+    astuce:"Ajoute les communes, les débits et les éléments de vigilance.",
+    prompt:`Exemple de prompt — N_RISQUE
+Groupe : Agent risques DREAL, technicien ou ingénieur, utilisateur QGIS intermédiaire.
+Environnement : QGIS 3.x, données MétéoFrance et rapport interne d'alerte inondation.
+Objectif : Générer un rapport d'alerte Vigilance Orange incluant 3 mesures préventives et un export PDF.
+Données : Fichier GeoPackage des communes impactées (NOM_COM, RISQUE_INOND), Lambert 93 et débit de la Seine au 15/01/2026.
+Rôle de l'IA : Expert en risques naturels MétéoFrance/DREAL, avec une approche pédagogique.
+Action : Rédiger une alerte complète étape par étape et extraire une carte QGIS.
+Format : Rapport PDF d'une page (intro, impacts, cartes, mesures) avec liste numérotée d'actions.
+Tonalité : Urgente, précise et actionnable.`
+  },
+  O_SITE_INDUSTRIEL_PRODUCTION:{
+    label:"Sites industriels et production", rubrique:"O_SITE_INDUSTRIEL_PRODUCTION",
+    inspire:"Annexe III — Installations de production, Ressources minérales, Ressources énergétiques, Installations agricoles et aquacoles",
+    keywords:["icpe","industrie","site industriel","zone d'activités","production","rubrique","autorisation","enregistrement","sécurité"],
+    meilleureia:"Claude",
+    pourquoiia:"Bon pour les analyses réglementaires ICPE et les prescriptions opérationnelles.",
+    verdictcourt:"Thème industriel détecté.",
+    conseil:"Précise la rubrique ICPE, les distances de sécurité et les zones d'activités.",
+    astuce:"Ajoute ID_ICPE, RUBRIQUE, SURFACE_HA, REGIME_DECL_ENREG_AUTOR et DIST_HABITATION.",
+    prompt:`Exemple de prompt — O_SITE_INDUSTRIEL_PRODUCTION
+Groupe : Géomaticien DDT(M) ou inspecteur ICPE, niveau BAC+3, expert QGIS et sites industriels.
+Environnement : QGIS 3.x, données ICPE, couches SIG des zones d'activités, zonages PLU et périmètres de sécurité.
+Objectif : Analyser la conformité des sites industriels (ICPE) vis-à-vis des documents d'urbanisme.
+Données : Excel SITE_INDUSTRIEL (ID_ICPE, RUBRIQUE, SURFACE_HA, REGIME_DECL_ENREG_AUTOR, DIST_HABITATION) et GeoPackage en Lambert 93.
+Rôle de l'IA : Inspecteur des installations classées (ICPE) en DDT(M).
+Action : Croiser données ICPE et PLU/ZAE, détecter 3 sites critiques et proposer 3 mesures correctives.
+Format : CSV QGIS (colonnes : MESURE, SURFACE_HA, MOTIF_ICPE) et une synthèse de 200 mots.
+Tonalité : Technique, réglementaire et sécuritaire.`
+  },
+  P_SOCIO_ECONOMIE:{
+    label:"Socio-économie", rubrique:"P_SOCIO_ECONOMIE",
+    inspire:"Annexe III — Unités statistiques, Distribution de la population et démographie",
+    keywords:["socio-économie","chômage","revenu","emploi","démographie","insee","bassins de vie","territoire en tension"],
+    meilleureia:"Claude",
+    pourquoiia:"Adapté aux analyses territoriales prospectives et aux diagnostics socio-économiques.",
+    verdictcourt:"Thème socio-économie détecté.",
+    conseil:"Précise les IRIS, les indicateurs et les tensions territoriales.",
+    astuce:"Ajoute POPULATION, TAUX_CHOMAGE, REVENU_MEDIAN et EMPLOI_SALARIES.",
+    prompt:`Exemple de prompt — P_SOCIO_ECONOMIE
+Groupe : Géomaticien DDT(M) ou chargé d'études socio-économiques, niveau BAC+3, expert QGIS et indicateurs Insee.
+Environnement : QGIS 3.x, données Insee départementales, couches SIG des IRIS, zonages en emplois et territoires.
+Objectif : Identifier les disparités socio-économiques territoriales et proposer des actions d'aménagement économique ciblées.
+Données : Excel SOCIO_ECONOMIE (IRIS_CODE, POPULATION, TAUX_CHOMAGE, REVENU_MEDIAN, EMPLOI_SALARIES) et GeoPackage en Lambert 93.
+Rôle de l'IA : Économiste territorial en DDT, spécialiste des indicateurs socio-économiques Insee.
+Action : Analyser les indicateurs par IRIS ou commune, détecter 3 territoires en tension et proposer 3 mesures d'accompagnement.
+Format : CSV QGIS (colonnes : MESURE, POPULATION_CONCERNEE, INDICATEUR_CRITIQUE) et une synthèse de 200 mots.
+Tonalité : Technique, analytique et prospective.`
+  },
+  Q_TRANSPORTS_DEPLACEMENT:{
+    label:"Transports et déplacements", rubrique:"Q_TRANSPORTS_DEPLACEMENT",
+    inspire:"Annexe I — Réseaux de transport",
+    keywords:["transport","mobilité","bus","vélo","piste cyclable","flux","accessibilité","déplacement","multimodal"],
+    meilleureia:"Claude",
+    pourquoiia:"Bien adapté aux analyses d'accessibilité et aux recommandations de mobilité durable.",
+    verdictcourt:"Thème mobilité détecté.",
+    conseil:"Précise les fréquences, les flux et les secteurs mal desservis.",
+    astuce:"Ajoute COMMUNE, LIGNE_BUS, FREQUENCE_MIN, KM_PIETON et FLUX_VP_JOUR.",
+    prompt:`Exemple de prompt — Q_TRANSPORTS_DEPLACEMENT
+Groupe : Géomaticien DDT(M) ou chargé d'études mobilité, niveau BAC+3, expert QGIS et analyse des flux.
+Environnement : QGIS 3.x, données transports collectifs, pistes cyclables, couches SIG des axes routiers et zones d'emploi.
+Objectif : Identifier les déséquilibres en accessibilité transport/modes doux et proposer des améliorations multimodales.
+Données : Excel TRANSPORTS (COMMUNE, LIGNE_BUS, FREQUENCE_MIN, KM_PIETON, FLUX_VP_JOUR) et GeoPackage en Lambert 93.
+Rôle de l'IA : Expert mobilité durable en DDT, spécialiste des PDU et des analyses d'accessibilité multimodale.
+Action : Analyser la couverture transport et flux, détecter 3 secteurs mal desservis et proposer 3 mesures d'amélioration.
+Format : CSV QGIS (colonnes : MESURE, POPULATION_CONCERNEE, MOTIF_MOBILITE) et une synthèse de 200 mots.
+Tonalité : Technique, prospective et durable.`
+  },
+  R_TRANSPORTS_INFRASTRUCTURE:{
+    label:"Infrastructures de transport", rubrique:"R_TRANSPORTS_INFRASTRUCTURE",
+    inspire:"Annexe I — Réseaux de transport (infrastructures)",
+    keywords:["infrastructure","route","rail","voie ferrée","pont","tunnel","capacité","goulet","logistique","transport"],
+    meilleureia:"Claude",
+    pourquoiia:"Adapté aux diagnostics d'infrastructures et aux propositions d'investissement structurantes.",
+    verdictcourt:"Thème infrastructures détecté.",
+    conseil:"Précise la capacité, l'état structural et les axes à renforcer.",
+    astuce:"Ajoute ID_INFRA, TYPE_VOIE, LONGUEUR_KM, CLASSE_CAPACITE et ETAT_STRUCTURAL.",
+    prompt:`Exemple de prompt — R_TRANSPORTS_INFRASTRUCTURE
+Groupe : Géomaticien DDT(M) ou chargé d'études infrastructures, niveau BAC+3, expert QGIS et réseaux de transport.
+Environnement : QGIS 3.x, couches SIG routes nationales/départementales, voies ferrées SNCF, ouvrages d'art et plateformes logistiques.
+Objectif : Analyser l'état et la capacité des infrastructures de transport pour identifier les goulets d'étranglement.
+Données : Excel INFRA_TRANSPORT (ID_INFRA, TYPE_VOIE, LONGUEUR_KM, CLASSE_CAPACITE, ETAT_STRUCTURAL) et GeoPackage en Lambert 93.
+Rôle de l'IA : Ingénieur infrastructures en DDT(M), spécialiste des schémas de desserte.
+Action : Analyser la capacité et l'état des axes, détecter 3 infrastructures critiques et proposer 3 mesures de renforcement.
+Format : CSV QGIS (colonnes : MESURE, LONGUEUR_KM, MOTIF_INFRASTRUCTURE) et une synthèse de 200 mots.
+Tonalité : Technique, structurante et prospective.`
+  },
+  X_DONNEES_NON_SPATIALISEES:{
+    label:"Données non spatialisées", rubrique:"X_DONNEES_NON_SPATIALISEES",
+    inspire:"Annexe III — Unités statistiques",
+    keywords:["csv","excel","tableau","non spatialisé","géocoder","doublon","code manquant","validation","qualité de données"],
+    meilleureia:"ChatGPT",
+    pourquoiia:"Très utile pour structurer, nettoyer et préparer des données brutes à l'intégration SIG.",
+    verdictcourt:"Thème données non spatialisées détecté.",
+    conseil:"Précise le format de table, les champs et l'objectif de géocodage.",
+    astuce:"Ajoute ID_OBJET, LIBELLE, VALEUR_INDICATEUR, DATE_MAJ et CODE_COMMUNE.",
+    prompt:`Exemple de prompt — X_DONNEES_NON_SPATIALISEES
+Groupe : Géomaticien DDT(M) ou analyste de données territoriales, niveau BAC+3, expert QGIS et enrichissement attributaire.
+Environnement : QGIS 3.x, tables Excel/CSV sans géométrie, référentiels métiers à géocoder, jointures attributaires.
+Objectif : Structurer, valider et géocoder des données attributaires brutes pour les intégrer dans une base SIG.
+Données : Excel DONNEES_NON_SPAT (ID_OBJET, LIBELLE, VALEUR_INDICATEUR, DATE_MAJ, CODE_COMMUNE) et GeoPackage de référentiels en Lambert 93.
+Rôle de l'IA : Analyste SIG spécialisé dans le géocodage et la structuration de données non-spatialisées en DDT.
+Action : Nettoyer/valoriser les données attributaires, identifier 3 catégories d'anomalies, proposer un plan de géocodage.
+Format : CSV QGIS (colonnes : ANOMALIE, NB_OCCURRENCES, ACTION_CORRECTIVE) et une synthèse de 200 mots.
+Tonalité : Technique, méthodologique et pragmatique.`
+  }
+};
+
+const THEMES_ORDER = Object.keys(GEODRAFT_THEMES);
+const STORAGE_KEY  = "ptq_territoire_v1";
+
+/* ================================================================
+   STOCKAGE
+================================================================ */
+function loadLib(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"); }catch(e){ return []; } }
+function saveLib(arr){ try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(arr)); }catch(e){ showToast("⚠️ Stockage plein.","err"); } }
+function addPromptToLib(p){ const lib=loadLib(); if(lib.some(x=>x.title===p.title&&x.content===p.content)) return false; lib.unshift(p); saveLib(lib); refreshBadge(); return true; }
+function deleteFromLib(id){ saveLib(loadLib().filter(p=>p.id!==id)); renderLib(); renderAdminTable(); refreshBadge(); }
+function updateInLib(u){ saveLib(loadLib().map(p=>p.id===u.id?u:p)); renderLib(); renderAdminTable(); refreshBadge(); }
+function ratePrompt(id,stars){ saveLib(loadLib().map(p=>p.id===id?{...p,stars}:p)); renderLib(); }
+function incrementUses(id){ saveLib(loadLib().map(p=>p.id===id?{...p,uses:(p.uses||0)+1}:p)); renderLib(); }
+function refreshBadge(){ document.getElementById("ptqCountBadge").textContent=`Promptothèque : ${loadLib().length} prompt(s)`; }
+
+/* ================================================================
+   RENDU PROMPTOTHÈQUE (vue utilisateur)
+================================================================ */
+let _debounceTimer = null;
+function debounceRender(){ clearTimeout(_debounceTimer); _debounceTimer=setTimeout(renderLib,200); }
+
+function renderLib(){
+  const lib=loadLib();
+  const search=(document.getElementById("ptqSearch")||{}).value?.toLowerCase()||"";
+  const filterRub=ptqRubFilter||"";
+  const filterIA=(document.getElementById("ptqFilterIA")||{}).value||"";
+  const filterSousRub=ptqSousRubFilter||"";
+  const sort=(document.getElementById("ptqSort")||{}).value||"date";
+  let filtered=lib.filter(p=>{
+    const text=((p.title||"")+" "+(p.content||"")+" "+(p.tags||"")+(p.sousRubrique||"")).toLowerCase();
+    const rubMatch=(!filterRub||p.rubrique===filterRub);
+    const sousRubMatch=(!filterSousRub||p.sousRubrique===filterSousRub);
+    return(!search||text.includes(search))&&rubMatch&&sousRubMatch&&(!filterIA||p.ia===filterIA);
+  });
+  if(sort==="uses") filtered.sort((a,b)=>(b.uses||0)-(a.uses||0));
+  else if(sort==="stars") filtered.sort((a,b)=>(b.stars||0)-(a.stars||0));
+  else if(sort==="alpha") filtered.sort((a,b)=>(a.title||"").localeCompare(b.title||""));
+  else filtered.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const grid=document.getElementById("ptqGrid"); if(!grid) return;
+  document.getElementById("ptqStats").textContent=`${filtered.length} / ${lib.length} prompt(s)`;
+  if(!filtered.length){
+    grid.innerHTML=`<div class="ptq-empty" style="grid-column:1/-1;">
+      <div class="ptq-empty-icon">${lib.length===0?"📭":"🔍"}</div>
+      <div style="font-weight:700;margin-bottom:6px;">${lib.length===0?"Promptothèque vide":"Aucun résultat"}</div>
+      <div style="font-size:.78rem;color:var(--muted);">${lib.length===0?"Contribuez ou importez les prompts officiels via l'onglet Admin.":"Modifiez les filtres."}</div>
+    </div>`; return;
+  }
+  grid.innerHTML=filtered.map(p=>{
+    const lbl=GEODRAFT_THEMES[p.rubrique]?.label||p.rubrique||"—";
+    const sousRub=p.sousRubrique || "";
+    const starsH=[1,2,3,4,5].map(n=>`<span class="ptq-star ${(p.stars||0)>=n?'active':''}" onclick="ratePrompt('${p.id}',${n});event.stopPropagation();">★</span>`).join("");
+    const tagsH=(p.tags||"").split(",").filter(t=>t.trim()).map(t=>`<span class="tag-rubrique">${escHtml(t.trim())}</span>`).join("");
+    const offBadge=p.official?`<span class="official-badge">★ Officiel</span>`:"";
+    const inspireBadge=sousRub?`<span class="inspire-badge">INSPIRE : ${escHtml(sousRub)}</span>`:"";
+    return `<div class="ptq-card">
+      <div class="ptq-card-header">
+        <div class="ptq-card-title">${escHtml(p.title)}${offBadge}</div>
+        <div class="ptq-card-actions">
+          <button class="btn-icon" title="Voir le prompt" onclick="viewPrompt('${p.id}')">👁️</button>
+          <button class="btn-icon" title="Copier le prompt" onclick="copyPromptContent('${p.id}')">📋</button>
+        </div>
+      </div>
+      <span class="ptq-rubrique">${escHtml(lbl)}</span>
+      ${inspireBadge}
+      ${p.ia?`<span style="font-size:.63rem;background:#1c1508;color:var(--gold);border:1px solid #92400e;padding:2px 7px;border-radius:8px;margin-left:4px;">${escHtml(p.ia)}</span>`:""}
+      <div class="ptq-preview">${escHtml(p.content||"")}</div>
+      <div style="margin-top:5px;">${tagsH}</div>
+      <div class="ptq-meta">
+        <span class="ptq-date">📅 ${formatDate(p.createdAt)}</span>
+        ${p.author?`<span class="ptq-author">👤 ${escHtml(p.author)}</span>`:""}
+        ${(p.uses||0)>0?`<span class="ptq-uses">🚀 ${p.uses} utilisation(s)</span>`:""}
+      </div>
+      <div class="ptq-stars-row">${starsH}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ================================================================
+   RENDU TABLE ADMIN
+================================================================ */
+function renderAdminTable(){
+  const lib=loadLib();
+  const search=(document.getElementById("adminSearch")||{}).value?.toLowerCase()||"";
+  const filterRub=(document.getElementById("adminFilterRub")||{}).value||"";
+  let filtered=lib.filter(p=>{
+    const text=((p.title||"")+" "+(p.rubrique||"")+" "+(p.author||"")).toLowerCase();
+    return(!search||text.includes(search))&&(!filterRub||p.rubrique===filterRub);
+  });
+  const tbody=document.getElementById("adminTableBody"); if(!tbody) return;
+  if(!filtered.length){ tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">Aucun prompt.</td></tr>`; return; }
+  tbody.innerHTML=filtered.map(p=>{
+    const lbl=GEODRAFT_THEMES[p.rubrique]?.label||p.rubrique||"—";
+    const offMark=p.official?`<span class="official-badge">★</span>`:"";
+    const sr=escHtml(p.sousRubrique||"—");
+    return `<tr>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(p.title)}">${escHtml(p.title)}${offMark}</td>
+      <td style="font-size:.68rem;color:var(--ia);">${escHtml(lbl)}</td>
+      <td style="font-size:.65rem;color:#7dd3fc;">${sr}</td>
+      <td style="font-size:.7rem;">${escHtml(p.ia||"—")}</td>
+      <td style="font-size:.68rem;color:var(--muted);">${escHtml(p.author||"—")}</td>
+      <td style="font-size:.67rem;color:#475569;">${formatDate(p.createdAt)}</td>
+      <td style="color:var(--gold);">${"★".repeat(p.stars||0)}</td>
+      <td style="font-size:.75rem;">${p.uses||0}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button class="btn-icon" title="Voir" onclick="viewPrompt('${p.id}')">👁️</button>
+          <button class="btn-icon" title="Modifier" onclick="editPrompt('${p.id}')">✏️</button>
+          <button class="btn-icon" title="Supprimer" onclick="confirmDelete('${p.id}')" style="border-color:#7f1d1d;color:#fca5a5;">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+function renderAdminStats(){
+  const lib=loadLib();
+  const total=lib.length;
+  const official=lib.filter(p=>p.official).length;
+  const users=total-official;
+  const totalUses=lib.reduce((s,p)=>s+(p.uses||0),0);
+  const avgStars=total?( lib.reduce((s,p)=>s+(p.stars||0),0)/total ).toFixed(1):"—";
+  const rubriques=new Set(lib.map(p=>p.rubrique)).size;
+  document.getElementById("adminStats").innerHTML=`
+    <div class="admin-stat"><div class="admin-stat-val">${total}</div><div class="admin-stat-lbl">Prompts total</div></div>
+    <div class="admin-stat"><div class="admin-stat-val" style="color:var(--ok);">${official}</div><div class="admin-stat-lbl">Officiels</div></div>
+    <div class="admin-stat"><div class="admin-stat-val" style="color:var(--web);">${users}</div><div class="admin-stat-lbl">Utilisateurs</div></div>
+    <div class="admin-stat"><div class="admin-stat-val" style="color:var(--gold);">${totalUses}</div><div class="admin-stat-lbl">Utilisations totales</div></div>
+    <div class="admin-stat"><div class="admin-stat-val" style="color:#f472b6;">${avgStars}⭐</div><div class="admin-stat-lbl">Note moyenne</div></div>
+    <div class="admin-stat"><div class="admin-stat-val" style="color:var(--pri2);">${rubriques}</div><div class="admin-stat-lbl">Rubriques couvertes</div></div>`;
+}
+
+/* ================================================================
+   ACTIONS PROMPTOTHÈQUE
+================================================================ */
+function viewPrompt(id){
+  const p=loadLib().find(x=>x.id===id); if(!p) return;
+  incrementUses(id);
+  document.getElementById("viewTitle").textContent=p.title;
+  const lbl=GEODRAFT_THEMES[p.rubrique]?.label||p.rubrique||"—";
+  const lien=iaUrl(p.ia);
+  const sr=p.sousRubrique?`<span class="inspire-badge" style="font-size:.72rem;padding:2px 10px;">INSPIRE : ${escHtml(p.sousRubrique)}</span>`:"";
+  document.getElementById("viewBody").innerHTML=`
+    <div style="margin-bottom:10px;">
+      <span class="ptq-rubrique">${escHtml(lbl)}</span>
+      ${sr}
+      ${p.ia?`<span style="font-size:.7rem;background:#1c1508;color:var(--gold);border:1px solid #92400e;padding:2px 8px;border-radius:8px;margin-left:6px;">${escHtml(p.ia)}</span>`:""}
+      ${p.author?`<span class="ptq-author" style="font-size:.72rem;margin-left:6px;">👤 ${escHtml(p.author)}</span>`:""}
+    </div>
+    ${p.source?`<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;">📎 ${escHtml(p.source)}</div>`:""}
+    <div class="prompt-label">📝 Prompt complet</div>
+    <div class="prompt-preview">${escHtml(p.content||"")}</div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" onclick="copyPromptContent('${id}')">📋 Copier le prompt</button>
+      ${lien?`<a class="btn btn-gold btn-sm" href="${escHtml(lien)}" target="_blank">🚀 Ouvrir ${escHtml(p.ia||"")}</a>`:""}
+    </div>`;
+  openModal("modalView");
+}
+
+function copyPromptContent(id){
+  const p=loadLib().find(x=>x.id===id); if(!p) return;
+  navigator.clipboard.writeText(p.content||"")
+    .then(()=>showToast("✅ Prompt copié ! Collez dans l'IA (Ctrl+V).","ok"))
+    .catch(()=>showToast("⚠️ Copiez manuellement.","warn"));
+}
+
+function editPrompt(id){
+  const p=loadLib().find(x=>x.id===id); if(!p) return;
+  document.getElementById("editId").value=id;
+  document.getElementById("editTitle").value=p.title||"";
+  document.getElementById("editContent").value=p.content||"";
+  document.getElementById("editAuthor").value=p.author||"";
+  document.getElementById("editTags").value=p.tags||"";
+  document.getElementById("editSource").value=p.source||"";
+  fillSelect("editRubrique",p.rubrique);
+  updateSousRubSelect("editRubrique","editSousRub",p.sousRubrique||"");
+  fillSelectIA("editIA",p.ia);
+  openModal("modalEdit");
+}
+
+function updatePromptInLib(){
+  const id=document.getElementById("editId").value;
+  const p=loadLib().find(x=>x.id===id); if(!p) return;
+  const title=document.getElementById("editTitle").value.trim();
+  const content=document.getElementById("editContent").value.trim();
+  if(!title||!content){ showToast("⚠️ Titre et prompt requis.","warn"); return; }
+  const rub=document.getElementById("editRubrique").value;
+  updateInLib({...p,title,content,
+    rubrique:rub,
+    sousRubrique:document.getElementById("editSousRub").value,
+    author:document.getElementById("editAuthor").value.trim(),
+    tags:document.getElementById("editTags").value.trim(),
+    ia:document.getElementById("editIA").value,
+    source:document.getElementById("editSource").value.trim(),
+    updatedAt:new Date().toISOString()
+  });
+  closeModal("modalEdit");
+  showToast("✅ Prompt modifié.","ok");
+  renderAdminStats();
+}
+
+function confirmDelete(id){
+  const p=loadLib().find(x=>x.id===id); if(!p) return;
+  if(confirm(`Supprimer définitivement :\n"${p.title}" ?`)){ deleteFromLib(id); showToast("🗑️ Prompt supprimé.","warn"); renderAdminStats(); }
+}
+
+/* ================================================================
+   SAUVEGARDE DEPUIS REQUÉTEUR
+================================================================ */
+function prefillAndOpenModal(){
+  const txt=document.getElementById("prompt").value.trim();
+  if(!txt){ showToast("⚠️ Aucun prompt.","warn"); return; }
+  const det=detectTheme(txt);
+  document.getElementById("ptqTitle").value=txt.substring(0,60)+(txt.length>60?"…":"");
+  document.getElementById("ptqContent").value=txt;
+  if(det){
+    fillSelect("ptqRubrique",det.match.rubrique);
+    updateSousRubSelect("ptqRubrique","ptqSousRub","");
+    fillSelectIA("ptqIA",det.match.meilleureia);
+  }
+  countChars("ptqTitle","cc-title",80); countChars("ptqContent","cc-content",5000);
+  openModal("modalAjout");
+}
+
+function savePromptToLib(){
+  const title=document.getElementById("ptqTitle").value.trim();
+  const content=document.getElementById("ptqContent").value.trim();
+  const rubrique=document.getElementById("ptqRubrique").value;
+  if(!title){ showToast("⚠️ Titre requis.","warn"); return; }
+  if(!content){ showToast("⚠️ Contenu requis.","warn"); return; }
+  if(!rubrique){ showToast("⚠️ Rubrique requise.","warn"); return; }
+  const ok=addPromptToLib({ id:genId(),title,content,rubrique,
+    sousRubrique:document.getElementById("ptqSousRub").value,
+    author:document.getElementById("ptqAuthor").value.trim(),
+    tags:document.getElementById("ptqTags").value.trim(),
+    ia:document.getElementById("ptqIA").value,
+    source:document.getElementById("ptqSource").value.trim(),
+    stars:0,uses:0,createdAt:new Date().toISOString(),official:false });
+  if(ok){ closeModal("modalAjout"); showToast("✅ Prompt ajouté !","ok"); renderLib();
+    ["ptqTitle","ptqContent","ptqAuthor","ptqTags","ptqSource"].forEach(i=>document.getElementById(i).value="");
+    document.getElementById("ptqRubrique").value=""; document.getElementById("ptqSousRub").value=""; }
+  else showToast("⚠️ Prompt déjà existant.","warn");
+}
+
+/* ================================================================
+   CONTRIBUER
+================================================================ */
+function contribuerSave(){
+  const title=document.getElementById("cTitle").value.trim();
+  const content=document.getElementById("cContent").value.trim();
+  const rubrique=document.getElementById("cRubrique").value;
+  if(!title){ showToast("⚠️ Titre requis.","warn"); return; }
+  if(!content){ showToast("⚠️ Contenu requis.","warn"); return; }
+  if(!rubrique){ showToast("⚠️ Rubrique requise.","warn"); return; }
+  const ok=addPromptToLib({ id:genId(),title,content,rubrique,
+    sousRubrique:document.getElementById("cSousRub").value,
+    author:document.getElementById("cAuthor").value.trim(),
+    tags:document.getElementById("cTags").value.trim(),
+    ia:document.getElementById("cIA").value,
+    source:document.getElementById("cSource").value.trim(),
+    stars:0,uses:0,createdAt:new Date().toISOString(),official:false });
+  if(ok){ showToast("✅ Prompt enregistré !","ok"); renderLib();
+    ["cTitle","cContent","cAuthor","cTags","cSource"].forEach(i=>document.getElementById(i).value="");
+    document.getElementById("cRubrique").value=""; document.getElementById("cIA").value=""; document.getElementById("cSousRub").value=""; }
+  else showToast("⚠️ Prompt déjà existant.","warn");
+}
+
+function importFromRequeteur(){
+  const txt=document.getElementById("prompt").value.trim();
+  if(!txt){ showToast("⚠️ Le requéteur est vide.","warn"); return; }
+  document.getElementById("cContent").value=txt;
+  const det=detectTheme(txt);
+  if(det){
+    fillSelect("cRubrique",det.match.rubrique);
+    updateSousRubSelect("cRubrique","cSousRub","");
+    fillSelectIA("cIA",det.match.meilleureia);
+  }
+  countChars("cContent","cc-ccontent",5000);
+  showToast("✅ Prompt importé depuis le Requéteur.","ok");
+}
+
+function loadTemplate(){
+  const key=document.getElementById("templatePicker").value; if(!key) return;
+  const t=GEODRAFT_THEMES[key]; if(!t) return;
+  document.getElementById("cContent").value=t.prompt;
+  document.getElementById("cTitle").value=`Prompt officiel — ${t.label}`;
+  fillSelect("cRubrique",t.rubrique);
+  updateSousRubSelect("cRubrique","cSousRub","");
+  fillSelectIA("cIA",t.meilleureia);
+  countChars("cContent","cc-ccontent",5000);
+  showToast(`📋 Modèle "${t.label}" chargé.`,"ok");
+}
+
+/* ================================================================
+   APPEL IA (OpenRouter)
+================================================================ */
+const OPENROUTER_MODEL = "openai/gpt-4o-mini";
+
+async function askLiveAI(){
+  const keyEl=document.getElementById("apiKey");
+  const key=(keyEl?keyEl.value:"").trim();
+  const btn=document.getElementById("btnAskLiveAI");
+  const box=document.getElementById("aiLiveResponse");
+  if(!box) return;
+  if(!key){ showToast("⚠️ Renseignez votre clé API OpenRouter.","warn"); return; }
+  const userPrompt=(document.getElementById("prompt")||{}).value?.trim()||"";
+  if(!userPrompt){ showToast("⚠️ Saisissez d'abord votre requête.","warn"); return; }
+  const det=detectTheme(userPrompt);
+  const finalPrompt=det?buildOptimizedPrompt(userPrompt,det.match.prompt):userPrompt;
+  box.innerHTML=`<div class="conseil-empty">⏳ Interrogation de l'IA…</div>`;
+  if(btn) btn.disabled=true;
+  try{
+    const resp=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+key,
+        "HTTP-Referer":window.location.href,
+        "X-Title":"GEO-DRAFT"
+      },
+      body:JSON.stringify({
+        model:OPENROUTER_MODEL,
+        messages:[
+          {role:"system",content:"Tu es un expert géomaticien de l'administration française (DDT, DREAL, OFB). Réponds en français, de façon concise, technique et directement actionnable."},
+          {role:"user",content:finalPrompt}
+        ],
+        max_tokens:800
+      })
+    });
+    if(!resp.ok){ const errText=await resp.text(); throw new Error(`HTTP ${resp.status} — ${errText.slice(0,220)}`); }
+    const data=await resp.json();
+    const answer=data?.choices?.[0]?.message?.content?.trim()||"(réponse vide)";
+    box.innerHTML=`<div class="prompt-label">🤖 Réponse IA (${escHtml(OPENROUTER_MODEL)})</div><div class="conseil-txt" style="white-space:pre-wrap;">${escHtml(answer)}</div>`;
+  }catch(e){
+    box.innerHTML=`<div class="conseil-empty" style="color:var(--err);">❌ Erreur : ${escHtml(e.message||String(e))}</div>`;
+    showToast("❌ Échec de l'appel IA.","err");
+  }finally{ if(btn) btn.disabled=false; }
+}
+
+/* ================================================================
+   REQUÉTEUR
+================================================================ */
+function detectTheme(prompt){
+  const p=(prompt||"").toLowerCase(); let best=null,bestScore=0;
+  THEMES_ORDER.forEach(k=>{ const t=GEODRAFT_THEMES[k]; let score=0;
+    t.keywords.forEach(kw=>{ if(p.includes(kw.toLowerCase())) score+=kw.includes(" ")?3:1; });
+    if(score>bestScore){ bestScore=score; best=t; }
+  });
+  return best?{match:best,score:bestScore}:null;
+}
+
+function updateLinks(){
+  const p=document.getElementById("prompt").value.trim();
+  const sb=document.getElementById("btnSaveToLib"); if(sb) sb.style.display=p?"inline-flex":"none";
+  const t=detectTheme(p);
+  if(t){
+    const inspireSous=SOUS_RUB_INSPIRE[t.match.rubrique]||[];
+    document.getElementById("detectTag").innerHTML=`
+      <span class="detect-tag">✅ Thème détecté : <strong>${t.match.label}</strong> (score ${t.score})</span>
+      <span class="detect-tag">📌 INSPIRE : ${t.match.inspire||"—"}</span>`;
+    document.getElementById("conseilIA").innerHTML=renderIA(t.match,p);
+    if(inspireSous.length){
+      document.getElementById("conseilIA").innerHTML+=`
+        <div class="sous-rubriques-box">
+          <div class="sous-rubriques-title">📎 Sous-thèmes INSPIRE associés</div>
+          <div class="sous-rubriques-list">${inspireSous.map(s=>`<span class="inspire-badge">${escHtml(s)}</span>`).join("")}</div>
+        </div>`;
+    }
+    document.getElementById("sttIA").textContent="Prêt";
+    document.getElementById("dotIA").className="dot dot-ok";
+  } else {
+    document.getElementById("detectTag").innerHTML=`<span class="detect-tag">Thèmes disponibles : ${THEMES_ORDER.length} rubriques INSPIRE</span>`;
+    document.getElementById("conseilIA").innerHTML=`<div class="conseil-empty">Entrez une requête pour recevoir un conseil IA.</div>`;
+  }
+}
+
+function renderIA(d,currentPrompt){
+  const optimized=buildOptimizedPrompt(currentPrompt,d.prompt);
+  const pid="pid_"+Math.random().toString(36).substr(2,6);
+  const lien=iaUrl(d.meilleureia);
+  return `<div class="verdict ia-v"><span class="verdict-icon">🤖</span><div><div class="verdict-main">Utiliser une IA</div><div class="verdict-sub">${escHtml(d.verdictcourt)}</div></div></div>
+  <div class="rubrique-badge">📂 ${escHtml(d.label)}</div>
+  <span class="inspire-badge" style="font-size:.62rem;vertical-align:middle;margin-left:4px;">INSPIRE : ${escHtml(d.inspire)}</span><br>
+  <div class="best-ia-box">
+    <div class="best-ia-title">⭐ ${escHtml(d.meilleureia)} recommandée</div>
+    <div class="best-ia-why">${escHtml(d.pourquoiia)}</div>
+    <div class="prompt-label">📝 Prompt optimisé :</div>
+    <div class="prompt-preview" id="${pid}">${escHtml(optimized)}</div>
+    <div class="btn-row">
+      <button class="btn btn-outline btn-sm" onclick="copyDomText('${pid}')">📋 Copier le prompt</button>
+      <button class="btn btn-gold btn-sm" onclick="window.open('${lien}','_blank')">🚀 Ouvrir ${escHtml(d.meilleureia)} ↗</button>
+    </div>
+  </div>
+  <div class="conseil-section"><div class="conseil-lbl">💡 Conseil</div><div class="conseil-txt">${escHtml(d.conseil)}</div></div>
+  <div class="conseil-section"><div class="conseil-lbl">🚀 Astuce</div><div class="conseil-txt">${escHtml(d.astuce)}</div></div>`;
+}
+
+/* ================================================================
+   EXPORT / RESET
+================================================================ */
+function exportLib(){
+  const lib=loadLib(); if(!lib.length){ showToast("⚠️ Promptothèque vide.","warn"); return; }
+  const blob=new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),count:lib.length,prompts:lib},null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`ptq_territoire_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  showToast(`✅ ${lib.length} prompt(s) exporté(s).`,"ok");
+}
+
+function exportCSV(){
+  const lib=loadLib(); if(!lib.length){ showToast("⚠️ Promptothèque vide.","warn"); return; }
+  const cols=["id","title","rubrique","sousRubrique","ia","author","tags","source","stars","uses","createdAt","official","content"];
+  const rows=[cols.join(";"),...lib.map(p=>cols.map(c=>`"${(p[c]||"").toString().replace(/"/g,'""')}"`).join(";"))];
+  const blob=new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8;"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`ptq_territoire_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  showToast(`✅ Export CSV — ${lib.length} ligne(s).`,"ok");
+}
+
+function resetUserPrompts(){
+  if(!confirm("Supprimer uniquement les prompts utilisateurs (non officiels) ?")) return;
+  saveLib(loadLib().filter(p=>p.official));
+  renderLib(); renderAdminTable(); renderAdminStats(); refreshBadge();
+  showToast("🗑️ Prompts utilisateurs supprimés.","warn");
+}
+
+function resetLib(){
+  if(!confirm("⚠️ VIDER TOUTE la Promptothèque ?\n\nCette action est irréversible.\nExportez d'abord vos données !")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  renderLib(); renderAdminTable(); renderAdminStats(); refreshBadge();
+  showToast("💣 Promptothèque entièrement vidée.","err");
+}
+
+const OFFICIAL_SOUS_RUB = {
+  A_AGRICULTURE:"Installations agricoles et aquacoles",
+  B_AIR_CLIMAT:"Qualité de l'air",
+  C_AMENAGEMENT_URBANISME:"Documents d'urbanisme",
+  D_CULTURE_SOCIETE_SERVICE:"Équipements culturels",
+  E_DONNEE_GENERIQUE:"Unités administratives",
+  F_EAU:"Hydrographie",
+  G_FONCIER_SOL:"Parcelles cadastrales",
+  H_FORET:"Massifs boisés",
+  I_HABITAT_POLITIQUE_DE_LA_VILLE:"Quartiers prioritaires",
+  J_MER_LITTORAL:"Trait de côte",
+  K_NATURE_PAYSAGE_BIODIVERSITE:"Corridors écologiques",
+  L_NUISANCE:"Bruit",
+  M_RESEAU_ENERGIE_DIVERS:"Réseaux électriques",
+  N_RISQUE:"Inondation",
+  O_SITE_INDUSTRIEL_PRODUCTION:"Sites industriels",
+  P_SOCIO_ECONOMIE:"Emploi",
+  Q_TRANSPORTS_DEPLACEMENT:"Mobilité douce",
+  R_TRANSPORTS_INFRASTRUCTURE:"Routes",
+  X_DONNEES_NON_SPATIALISEES:"Données tabulaires"
+};
+
+function loadOfficialPrompts(silent){
+  let added=0;
+  THEMES_ORDER.forEach(k=>{
+    const t=GEODRAFT_THEMES[k];
+    const ok=addPromptToLib({ id:"official_"+k, title:`[Officiel] ${t.label}`,
+      content:t.prompt, rubrique:t.rubrique,
+      sousRubrique:OFFICIAL_SOUS_RUB[k]||"",
+      ia:t.meilleureia, author:"GEODRAFT",
+      tags:t.keywords.slice(0,5).join(", "), source:"Thèmes officiels INSPIRE GEODRAFT",
+      stars:5,uses:0,createdAt:new Date().toISOString(),official:true });
+    if(ok) added++;
+  });
+  renderLib(); refreshBadge();
+  if(document.getElementById("adminTableBody")){ renderAdminTable(); renderAdminStats(); }
+  if(!silent) showToast(`✅ ${added} prompt(s) officiel(s) chargé(s).`,"ok");
+  return added;
+}
+
+function autoLoadOfficialPromptsOnStart(){ loadOfficialPrompts(true); }
+
+/* ================================================================
+   UTILITAIRES
+================================================================ */
+function buildOptimizedPrompt(u,t){ return `${t}\n\nContexte utilisateur : ${u}`; }
+function iaUrl(name){ const m={"Perplexity AI":"https://www.perplexity.ai","Claude":"https://claude.ai","ChatGPT":"https://chat.openai.com","Gemini":"https://gemini.google.com","Copilot":"https://copilot.microsoft.com","Mistral":"https://chat.mistral.ai"}; return m[name]||""; }
+function genId(){ return Date.now().toString(36)+"_"+Math.random().toString(36).substr(2,6); }
+function escHtml(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function formatDate(iso){ try{ return new Date(iso).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"}); }catch(e){ return "—"; } }
+function countChars(iId,cId,max){ const v=(document.getElementById(iId)||{}).value||""; const el=document.getElementById(cId); if(el) el.textContent=`${v.length}/${max}`; }
+function copyDomText(id){ const el=document.getElementById(id); if(!el) return; navigator.clipboard.writeText(el.textContent).then(()=>showToast("✅ Prompt copié !","ok")).catch(()=>showToast("⚠️ Copiez manuellement.","warn")); }
+function showToast(msg,type="ok"){ const t=document.getElementById("toast"); t.textContent=msg; t.style.background=type==="err"?"#450a0a":type==="warn"?"#451a03":"#312e81"; t.style.color=type==="err"?"#fca5a5":type==="warn"?"#fcd34d":"#e0e7ff"; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),3000); }
+function openModal(id){ document.getElementById(id).classList.add("open"); }
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+function autoFill(){ const ex=["analyser des parcelles agricoles PAC pour détecter les conflits ZAN","croiser le PLU avec le cadastre pour identifier les zones à risque","rédiger un procès-verbal d'infraction à la loi sur l'eau","cartographier les corridors écologiques et proposer des mesures","étudier la qualité de l'air et les émissions CO2 d'une commune","géocoder un fichier Excel de communes sans coordonnées","analyser les quartiers prioritaires QPV pour la rénovation urbaine","évaluer la vulnérabilité forestière aux incendies","optimiser le mix énergétique d'une commune de 10 000 habitants","détecter les zones inondables pour un rapport de vigilance orange"]; document.getElementById("prompt").value=ex[Math.floor(Math.random()*ex.length)]; updateLinks(); }
+function clearPrompt(){ document.getElementById("prompt").value=""; updateLinks(); }
+function switchTab(tabId,btn){ document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active")); document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active")); document.getElementById(tabId).classList.add("active"); if(btn) btn.classList.add("active"); if(tabId==="tab-promptotheque") renderLib(); if(tabId==="tab-admin"){ document.getElementById("adminLoginBox").style.display=""; document.getElementById("adminPanel").classList.remove("visible"); } }
+
+function fillSelect(sid,sv){
+  const el=document.getElementById(sid); if(!el) return;
+  el.innerHTML=`<option value="">-- Choisir --</option>`;
+  THEMES_ORDER.forEach(k=>{ const t=GEODRAFT_THEMES[k]; const o=document.createElement("option"); o.value=t.rubrique; o.textContent=t.label; if(t.rubrique===sv) o.selected=true; el.appendChild(o); });
+}
+function fillSelectIA(sid,sv){ const el=document.getElementById(sid); if(!el) return; for(let o of el.options) o.selected=(o.value===sv); }
+function fillTemplatePicker(){ const el=document.getElementById("templatePicker"); if(!el) return; el.innerHTML=`<option value="">-- Choisir un thème --</option>`; THEMES_ORDER.forEach(k=>{ const t=GEODRAFT_THEMES[k]; const o=document.createElement("option"); o.value=k; o.textContent=t.label; el.appendChild(o); }); }
+function fillFilterRub(selId){ const el=document.getElementById(selId); if(!el) return; el.innerHTML=`<option value="">Toutes rubriques</option>`; THEMES_ORDER.forEach(k=>{ const t=GEODRAFT_THEMES[k]; const o=document.createElement("option"); o.value=t.rubrique; o.textContent=t.label; el.appendChild(o); }); }
+
+/* ================================================================
+   SOUS-RUBRIQUES INSPIRE — helpers
+================================================================ */
+function getSousRubriques(rubKey){ return SOUS_RUB_INSPIRE[rubKey]||[]; }
+
+function updateSousRubSelect(rubriqueSelectId, sousRubSelectId, selectedValue){
+  const rubEl=document.getElementById(rubriqueSelectId); if(!rubEl) return;
+  const srEl=document.getElementById(sousRubSelectId); if(!srEl) return;
+  const rubKey=rubEl.value;
+  const sousRubs=getSousRubriques(rubKey);
+  srEl.innerHTML=`<option value="">-- Choisir --</option>`;
+  sousRubs.forEach(sr=>{
+    const o=document.createElement("option"); o.value=sr; o.textContent=sr;
+    if(sr===selectedValue) o.selected=true; srEl.appendChild(o);
+  });
+}
+
+function updateContribSousRub(){ updateSousRubSelect("cRubrique","cSousRub",""); }
+
+/* ================================================================
+   FILTRE RUBRIQUE PROMPTOTHÈQUE
+================================================================ */
+let ptqRubFilter="";
+function buildRubDropdownPanel(){
+  const panel=document.getElementById("ptqRubPanel"); if(!panel) return;
+  let html=`<div class="ptq-rub-option ${ptqRubFilter===""?'active':''}" style="grid-column:1/-1;" onclick="selectRubFilter('')">Toutes rubriques</div>`;
+  html+=THEMES_ORDER.map(k=>{ const t=GEODRAFT_THEMES[k]; return `<div class="ptq-rub-option ${ptqRubFilter===t.rubrique?'active':''}" onclick="selectRubFilter('${t.rubrique}')" title="${escHtml(t.label)}">${escHtml(t.label)}</div>`; }).join("");
+  panel.innerHTML=html;
+}
+function toggleRubDropdown(e){ if(e) e.stopPropagation(); const panel=document.getElementById("ptqRubPanel"); if(panel) panel.classList.toggle("open"); }
+function selectRubFilter(v){
+  ptqRubFilter=v;
+  const btn=document.getElementById("ptqRubDropdownBtn");
+  if(btn) btn.textContent=(v?"📂 "+(GEODRAFT_THEMES[v]?.label||v):"📂 Toutes rubriques")+" ▾";
+  buildRubDropdownPanel();
+  const panel=document.getElementById("ptqRubPanel"); if(panel) panel.classList.remove("open");
+  ptqSousRubFilter="";
+  buildSousRubDropdownPanel();
+  document.getElementById("ptqSousRubDropdownBtn").textContent="📎 Tous sous-thèmes ▾";
+  renderLib();
+}
+
+/* ================================================================
+   FILTRE SOUS-RUBRIQUE
+================================================================ */
+let ptqSousRubFilter="";
+function buildSousRubDropdownPanel(){
+  const panel=document.getElementById("ptqSousRubPanel"); if(!panel) return;
+  let sousRubs=[];
+  if(ptqRubFilter){ sousRubs=SOUS_RUB_INSPIRE[ptqRubFilter]||[]; }
+  else { Object.values(SOUS_RUB_INSPIRE).forEach(arr=>arr.forEach(s=>{ if(!sousRubs.includes(s)) sousRubs.push(s); })); }
+  let html=`<div class="sousrub-option ${ptqSousRubFilter===""?'active':''}" onclick="selectSousRubFilter('')">Tous sous-thèmes</div>`;
+  html+=sousRubs.map(s=>`<div class="sousrub-option ${ptqSousRubFilter===s?'active':''}" onclick="selectSousRubFilter('${escHtml(s)}')">${escHtml(s)}</div>`).join("");
+  panel.innerHTML=html;
+}
+function toggleSousRubDropdown(e){ if(e) e.stopPropagation(); const panel=document.getElementById("ptqSousRubPanel"); if(panel) panel.classList.toggle("open"); }
+function selectSousRubFilter(v){
+  ptqSousRubFilter=v;
+  const btn=document.getElementById("ptqSousRubDropdownBtn");
+  if(btn) btn.textContent=(v?"📎 "+v:"📎 Tous sous-thèmes")+" ▾";
+  buildSousRubDropdownPanel();
+  const panel=document.getElementById("ptqSousRubPanel"); if(panel) panel.classList.remove("open");
+  renderLib();
+}
+
+const QUICK_TAGS=["QGIS","PLU","ZAN","Lambert 93","GeoPackage","CSV","DDT","DREAL","OFB","IGN","INSEE","EPCI","IRIS","PAC"];
+function fillQuickTags(iId,cId){ const el=document.getElementById(cId); if(!el) return; el.innerHTML=QUICK_TAGS.map(tag=>`<span class="field-tag" onclick="addTag('${iId}','${tag}')">${tag}</span>`).join(""); }
+function addTag(iId,tag){ const el=document.getElementById(iId); if(!el) return; const tags=el.value.trim()?el.value.split(",").map(t=>t.trim()).filter(Boolean):[]; if(!tags.includes(tag)){ tags.push(tag); el.value=tags.join(", "); } }
+
+/* ================================================================
+   INIT
+================================================================ */
+document.addEventListener("DOMContentLoaded",()=>{
+  ["ptqRubrique","cRubrique","editRubrique"].forEach(id=>fillSelect(id,""));
+  fillFilterRub("adminFilterRub");
+  buildRubDropdownPanel();
+  buildSousRubDropdownPanel();
+  fillTemplatePicker();
+  fillQuickTags("ptqTags","quickTagsModal");
+  fillQuickTags("cTags","cQuickTags");
+  autoLoadOfficialPromptsOnStart();
+  updateLinks(); renderLib(); refreshBadge(); loadApiKey();
+  document.getElementById("prompt").addEventListener("input",updateLinks);
+  document.querySelectorAll(".modal-overlay").forEach(o=>o.addEventListener("click",e=>{ if(e.target===o) o.classList.remove("open"); }));
+  document.querySelectorAll(".ptq-rub-dropdown").forEach(w=>{ if(!w.id) w.addEventListener("click",e=>e.stopPropagation()); });
+  document.getElementById("ptqRubrique")?.addEventListener("change",function(){ updateSousRubSelect("ptqRubrique","ptqSousRub",""); });
+  document.getElementById("editRubrique")?.addEventListener("change",function(){ updateSousRubSelect("editRubrique","editSousRub",""); });
+  document.addEventListener("click",e=>{
+    const w1=document.getElementById("ptqRubDropdownWrap"); if(w1 && !w1.contains(e.target)){ const p=document.getElementById("ptqRubPanel"); if(p) p.classList.remove("open"); }
+    const w2=document.getElementById("ptqSousRubDropdownWrap"); if(w2 && !w2.contains(e.target)){ const p=document.getElementById("ptqSousRubPanel"); if(p) p.classList.remove("open"); }
+  });
+});
+</script>
+</body>
+</html>

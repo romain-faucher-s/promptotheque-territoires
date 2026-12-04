@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src https://openrouter.ai; base-uri 'none'; form-action 'none'"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Assistant GEO-DRAFT — Générateur de prompts</title>
+<style>
+  :root{
+    --pri:#4f46e5; --pri2:#6366f1; --card:#1e293b; --bg:#0f172a; --bg2:#111c33;
+    --border:#334155; --txt:#f8fafc; --muted:#94a3b8; --ok:#4ade80; --warn:#facc15;
+    --err:#f87171; --ia:#a5b4fc; --web:#38bdf8; --gold:#f59e0b; --radius:14px;
+  }
+  html[data-theme="light"]{
+    --card:#ffffff; --bg:#f1f5f9; --bg2:#e2e8f0; --border:#cbd5e1; --txt:#0f172a; --muted:#64748b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%); color:var(--txt);
+    min-height:100vh; font-size:15px; line-height:1.5;
+  }
+  .wrap{max-width:1240px; margin:0 auto; padding:18px}
+  header.top{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 0 6px}
+  .logo{font-size:30px}
+  h1{font-size:21px; margin:0; letter-spacing:-.3px}
+  h1 small{display:block; font-size:12px; color:var(--muted); font-weight:400; letter-spacing:0}
+  .spacer{flex:1}
+  .badge{font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted)}
+  .badge.ok{color:var(--ok); border-color:#14532d}
+  .badge.ia{color:var(--ia); border-color:#3730a3}
+  button, .btn{
+    font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--border);
+    background:var(--card); color:var(--txt); padding:9px 14px; transition:.15s;
+  }
+  button:hover:not(:disabled), .btn:hover{border-color:var(--pri2); transform:translateY(-1px)}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  button.primary{background:linear-gradient(135deg,var(--pri),var(--pri2)); border-color:transparent; font-weight:600}
+  button.ghost{background:transparent}
+  button.sm{padding:6px 10px; font-size:13px; border-radius:8px}
+  button.ia{border-color:#3730a3; background:#1e1b4b; color:var(--ia)}
+  nav.tabs{display:flex; gap:6px; margin:14px 0; flex-wrap:wrap; border-bottom:1px solid var(--border)}
+  nav.tabs button{background:transparent; border:none; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:10px 14px}
+  nav.tabs button.active{color:var(--txt); border-bottom-color:var(--pri2); font-weight:600}
+  .grid{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; align-items:start}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px}
+  .card h2{font-size:15px; margin:0 0 12px; display:flex; align-items:center; gap:8px}
+  .hint{color:var(--muted); font-size:13px; margin:0 0 14px}
+  label.f{display:block; font-size:13px; font-weight:600; margin:14px 0 5px}
+  label.f span.tag{font-weight:400; color:var(--muted); font-size:12px; margin-left:6px}
+  input[type=text], input[type=password], textarea, select{
+    width:100%; background:var(--bg); border:1px solid var(--border); border-radius:9px;
+    color:var(--txt); padding:9px 11px; font:inherit; font-size:14px;
+  }
+  input:focus, textarea:focus, select:focus{outline:none; border-color:var(--pri2)}
+  textarea{resize:vertical; min-height:52px}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .row>*{flex:1; min-width:150px}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+  .chip{font-size:12px; padding:4px 9px; border-radius:999px; background:var(--bg); border:1px solid var(--border); color:var(--muted); cursor:pointer}
+  .chip:hover{border-color:var(--pri2); color:var(--txt)}
+  pre.out{
+    background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px;
+    white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,Consolas,monospace;
+    font-size:13px; min-height:220px; margin:0; max-height:520px; overflow:auto;
+  }
+  .preview-head{display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap}
+  .counter{font-size:12px; color:var(--muted); margin-left:auto}
+  .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .status{font-size:13px; margin-top:10px; padding:9px 12px; border-radius:9px; border:1px solid var(--border); background:var(--bg); display:none}
+  .status.show{display:block}
+  .status.ok{border-color:#14532d; color:var(--ok)}
+  .status.err{border-color:#7f1d1d; color:var(--err)}
+  .status.warn{border-color:#713f12; color:var(--warn)}
+  .libitem{border:1px solid var(--border); border-radius:11px; padding:12px; margin-bottom:10px; background:var(--bg)}
+  .libitem h3{margin:0 0 4px; font-size:14px}
+  .libitem .meta{font-size:12px; color:var(--muted); margin-bottom:8px}
+  .libitem .txt{font-size:12.5px; color:var(--muted); font-family:ui-monospace,Consolas,monospace; white-space:pre-wrap; max-height:70px; overflow:hidden}
+  .libitem .txt.open{max-height:none}
+  .empty{color:var(--muted); text-align:center; padding:34px 10px; font-size:14px}
+  .steps{counter-reset:s; list-style:none; padding:0; margin:0}
+  .steps li{counter-increment:s; position:relative; padding:0 0 14px 40px; font-size:14px}
+  .steps li::before{content:counter(s); position:absolute; left:0; top:0; width:26px; height:26px; border-radius:50%;
+    background:linear-gradient(135deg,var(--pri),var(--pri2)); color:#fff; font-size:13px; font-weight:700; display:grid; place-items:center}
+  .letter{display:grid; grid-template-columns:34px 1fr; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border)}
+  .letter b{color:var(--ia); font-family:ui-monospace,Consolas,monospace}
+  .letter:last-child{border-bottom:none}
+  #toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(140%); background:var(--card);
+    border:1px solid var(--border); border-radius:11px; padding:11px 18px; font-size:14px; transition:.28s; z-index:99; max-width:90vw}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast.ok{border-color:#14532d} #toast.err{border-color:#7f1d1d} #toast.warn{border-color:#713f12}
+  .view{display:none} .view.active{display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">🧭</div>
+    <div>
+      <h1>Assistant GEO-DRAFT<small>Générateur de prompts géomatiques — méthodes G·E·O·D·R·A·F·T</small></h1>
+    </div>
+    <div class="spacer"></div>
+    <span class="badge ok" id="badgeMode">🔒 Hors ligne</span>
+    <span class="badge" id="badgeLib">0 prompt</span>
+    <button class="sm ghost" id="btnTheme" title="Basculer clair / sombre">🌙</button>
+  </header>
+
+  <nav class="tabs">
+    <button data-view="assistant" class="active">🧭 Assistant</button>
+    <button data-view="biblio">📚 Ma bibliothèque</button>
+    <button data-view="methode">📖 Méthode GEO-DRAFT</button>
+    <button data-view="params">⚙️ Paramètres</button>
+  </nav>
+
+  <!-- ===================== ASSISTANT ===================== -->
+  <section class="view active" id="view-assistant">
+    <div class="card" style="margin-bottom:18px">
+      <h2>① Décrivez votre besoin en une phrase</h2>
+      <p class="hint">Ex : « analyser les parcelles agricoles menacées par l'urbanisation », « rédiger un avis sur un permis en zone inondable », « géocoder un fichier Excel de communes ».</p>
+      <textarea id="brief" placeholder="Ex : Je dois analyser l'impact d'un projet d'aménagement sur des zones humides en zone inondable et proposer des mesures..."></textarea>
+      <div class="actions">
+        <button class="primary" id="btnDetect">🔍 Détecter le thème et pré-remplir</button>
+        <button class="ghost" id="btnExample">🎲 Exemple complet</button>
+        <button class="ghost" id="btnClear">🧹 Tout effacer</button>
+      </div>
+      <div class="status" id="statusDetect"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>② Complétez les 8 champs GEO-DRAFT</h2>
+        <p class="hint">Rien n'est obligatoire : les champs vides sont ignorés. Le bouton « pré-remplir » ci-dessus propose des formulations issues de la rubrique détectée.</p>
+
+        <div class="row">
+          <div>
+            <label class="f" for="rubrique">Rubrique INSPIRE</label>
+            <select id="rubrique"></select>
+          </div>
+          <div>
+            <label class="f" for="sousrub">Sous-rubrique INSPIRE</label>
+            <select id="sousrub"><option value="">-- Optionnel --</option></select>
+          </div>
+        </div>
+
+        <label class="f" for="fG">G — Groupe <span class="tag">qui est le destinataire / l'utilisateur ?</span></label>
+        <textarea id="fG" placeholder="Ex : Chargé(e) de mission risques au sein d'une DDT(M)."></textarea>
+
+        <label class="f" for="fE">E — Environnement <span class="tag">quel contexte, quel territoire ?</span></label>
+        <textarea id="fE" placeholder="Ex : Commune littorale exposée à l'érosion et à la submersion marine."></textarea>
+
+        <label class="f" for="fO">O — Objectif <span class="tag">quel résultat veut-on atteindre ?</span></label>
+        <textarea id="fO" placeholder="Ex : Identifier les infrastructures critiques à protéger en priorité."></textarea>
+
+        <label class="f" for="fD">D — Données <span class="tag">quelles sources et quel format ?</span></label>
+        <textarea id="fD" placeholder="Ex : Cartes d'aléa, RPG, cadastre, orthophotos — Lambert-93."></textarea>
+
+        <label class="f" for="fR">R — Rôle de l'IA <span class="tag">quelle expertise doit-elle incarner ?</span></label>
+        <textarea id="fR" placeholder="Ex : Tu es un expert en prévention des risques naturels."></textarea>
+
+        <label class="f" for="fA">A — Action <span class="tag">que doit-elle faire concrètement ?</span></label>
+        <textarea id="fA" placeholder="Ex : Analyse la vulnérabilité et propose une liste priorisée de mesures."></textarea>
+
+        <label class="f" for="fF">F — Format <span class="tag">quelle forme de sortie ?</span></label>
+        <textarea id="fF" placeholder="Ex : Note de synthèse + tableau récapitulatif des priorités."></textarea>
+
+        <label class="f" for="fT">T — Tonalité <span class="tag">quel style, quel registre ?</span></label>
+        <textarea id="fT" placeholder="Ex : Technique, rigoureuse et opérationnelle."></textarea>
+      </div>
+
+      <div>
+        <div class="card" style="position:sticky; top:14px">
+          <div class="preview-head">
+            <h2 style="margin:0">③ Votre prompt</h2>
+            <span class="counter" id="counter">0 caractère</span>
+          </div>
+          <pre class="out" id="preview">Remplissez le brief puis les champs G·E·O·D·R·A·F·T : votre prompt apparaîtra ici.</pre>
+          <div class="actions">
+            <button class="primary" id="btnCopy">📋 Copier</button>
+            <button id="btnSave">💾 Sauvegarder</button>
+            <button class="ghost" id="btnExport">⬇️ Exporter .txt</button>
+          </div>
+          <div class="actions">
+            <button class="ia" id="btnAiGen">✨ Générer avec l'IA</button>
+            <button class="ia ghost" id="btnAiImprove">🪄 Améliorer</button>
+          </div>
+          <div class="status" id="statusAi"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== BIBLIOTHÈQUE ===================== -->
+  <section class="view" id="view-biblio">
+    <div class="card">
+      <h2>📚 Mes prompts sauvegardés</h2>
+      <p class="hint">Stockés dans ce navigateur (localStorage). Aucune donnée ne quitte votre poste.</p>
+      <div class="row">
+        <input type="text" id="libSearch" placeholder="🔎 Rechercher un titre, un contenu, une rubrique…"/>
+        <button class="ghost" id="btnLibExport">⬇️ Exporter tout (JSON)</button>
+        <button class="ghost" id="btnLibClear">🗑️ Vider</button>
+      </div>
+      <div id="libList" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ===================== MÉTHODE ===================== -->
+  <section class="view" id="view-methode">
+    <div class="grid">
+      <div class="card">
+        <h2>📖 La méthode GEO-DRAFT en 8 lettres</h2>
+        <p class="hint">Un bon prompt géomatique est explicite sur 8 dimensions. L'assistant construit chaque ligne automatiquement.</p>
+        <div class="letter"><b>G</b><div><strong>Groupe</strong> — à qui s'adresse le résultat ? (agent DDT, élu, citoyen, étudiant…)</div></div>
+        <div class="letter"><b>E</b><div><strong>Environnement</strong> — le contexte : type de territoire, situation, cadre réglementaire.</div></div>
+        <div class="letter"><b>O</b><div><strong>Objectif</strong> — le résultat attendu, exprimé par un verbe d'action.</div></div>
+        <div class="letter"><b>D</b><div><strong>Données</strong> — sources, jeux de données et format (Lambert-93, GeoPackage, CSV…).</div></div>
+        <div class="letter"><b>R</b><div><strong>Rôle de l'IA</strong> — l'expertise à incarner (« Tu es un expert en… »).</div></div>
+        <div class="letter"><b>A</b><div><strong>Action</strong> — la tâche précise, décomposée si besoin en plusieurs étapes.</div></div>
+        <div class="letter"><b>F</b><div><strong>Format</strong> — la forme de la sortie (note, tableau, chronologie, carte, nombre de mots…).</div></div>
+        <div class="letter"><b>T</b><div><strong>Tonalité</strong> — le registre (technique, pédagogique, institutionnel, factuel…).</div></div>
+      </div>
+      <div class="card">
+        <h2>✅ Bonnes pratiques</h2>
+        <ul class="steps" style="list-style:none;padding-left:0">
+          <li><strong>Soyez spécifique</strong> sur les données : une IA qui ignore la source et le SCR (Lambert-93) produit des réponses génériques.</li>
+          <li><strong>Chiffrez le format</strong> : « tableau de 10 lignes », « note de 200 mots » — la sortie est plus exploitable.</li>
+          <li><strong>Verbossez l'action</strong> : préférez « détecte les anomalies et propose un plan de correction » à « analyse ».</li>
+          <li><strong>Vérifiez la confidentialité</strong> : n'envoyez jamais de données non publiques à un LLM en ligne.</li>
+          <li><strong>Réutilisez</strong> : sauvegardez vos prompts pour les partager avec votre service.</li>
+        </ul>
+        <h2 style="margin-top:20px">🔐 Sécurité &amp; données</h2>
+        <p class="hint" style="margin:0">Par défaut, l'assistant fonctionne <strong>100 % hors ligne</strong> : aucun appel réseau. L'IA en ligne ne s'active qu'avec une clé OpenRouter saisie volontairement (onglet Paramètres). La clé n'est conservée que pendant la session du navigateur.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PARAMÈTRES ===================== -->
+  <section class="view" id="view-params">
+    <div class="card">
+      <h2>⚙️ Paramètres de l'IA en ligne (optionnel)</h2>
+      <p class="hint">Sans clé, l'assistant reste entièrement hors ligne et pré-remplit les champs par règles. Avec une clé, les boutons « ✨ Générer » et « 🪄 Améliorer » deviennent actifs.</p>
+      <label class="f" for="apiKey">Clé API OpenRouter</label>
+      <input type="password" id="apiKey" placeholder="sk-or-v1-…" autocomplete="off"/>
+      <label class="f" for="model">Modèle</label>
+      <select id="model"></select>
+      <div class="actions">
+        <button class="primary" id="btnKeySave">✅ Enregistrer pour la session</button>
+        <button class="ghost" id="btnKeyTest">🔌 Tester</button>
+        <button class="ghost" id="btnKeyForget">🚪 Oublier</button>
+      </div>
+      <div class="status" id="statusKey"></div>
+      <p class="hint" style="margin-top:16px">⚠️ Les requêtes sont transmises à OpenRouter (openrouter.ai). <strong>Ne saisissez aucune donnée non publique.</strong> Pour un usage strictement interne, laissez le mode hors ligne.</p>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_LIB = "gd_assistant_library";
+  var LS_MODEL = "gd_assistant_model";
+  var LS_THEME = "gd_assistant_theme";
+  var SS_KEY = "gd_assistant_openrouter_key";
+  var ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+  var TIMEOUT = 45000;
+
+  var MODELS = [
+    ["openai/gpt-4o-mini", "GPT-4o Mini (OpenAI)"],
+    ["openai/gpt-4o", "GPT-4o (OpenAI)"],
+    ["anthropic/claude-sonnet-4", "Claude Sonnet 4 (Anthropic)"],
+    ["anthropic/claude-haiku-4", "Claude Haiku 4 (Anthropic)"],
+    ["google/gemini-2.0-flash-001", "Gemini 2.0 Flash (Google)"],
+    ["mistralai/mistral-small-3.1-24b", "Mistral Small 3.1 (Mistral)"],
+    ["deepseek/deepseek-chat", "DeepSeek Chat"]
+  ];
+
+  /* ---------- Catalogue INSPIRE : libellés, mots-clés, sous-rubriques, défauts ---------- */
+  var RUB = {
+    A_AGRICULTURE: { icon: "🌾", label: "Agriculture",
+      kw: ["agriculture","pac","rpg","parcelle agricole","zan","prairie","culture","irrigation","exploitation agricole"],
+      sub: ["Exploitations agricoles","Installations agricoles","Parcelles PAC","Pratiques culturales","Zonages agricoles"],
+      d: { G: "Géomaticien(ne) DDT(M) en charge du suivi agricole et des aides PAC.",
+           E: "Territoire rural ou périurbain, avec des enjeux d'artificialisation des terres agricoles (ZAN).",
+           R: "Tu es un expert en politiques agricoles et en analyse spatiale des parcelles PAC.",
+           D: "RPG (Registre Parcellaire Graphique), îlots PAC, cadastre, zonages SCoT/PLUi — Lambert-93.",
+           A: "Croise le RPG avec les zonages d'urbanisme, identifie les parcelles agricoles menacées et quantifie les surfaces concernées.",
+           F: "Tableau des parcelles impactées (commune, surface, enjeu) + synthèse de 200 mots.",
+           T: "Technique, neutre et factuelle." } },
+    B_AIR_CLIMAT: { icon: "🌤️", label: "Air et climat",
+      kw: ["air","climat","co2","pm10","météo","qualité de l'air","pcaet","émissions","gaz à effet de serre"],
+      sub: ["Caractéristiques météorologiques","Conditions atmosphériques","Données climatiques","Émissions atmosphériques","Qualité de l'air"],
+      d: { G: "Chargé(e) de mission climat-air-énergie (PCAET) en collectivité.",
+           E: "Territoire engagé dans un PCAET, avec des enjeux de qualité de l'air et de réduction des émissions.",
+           R: "Tu es un expert en qualité de l'air, climat et transition énergétique.",
+           D: "Inventaire des émissions, stations de mesure (ATMO/AASQA), données Météo-France, trafic routier.",
+           A: "Analyse les émissions par secteur et propose des actions chiffrées de réduction (mobilité, bâtiment, industrie).",
+           F: "Diagnostic par secteur + plan d'actions priorisées avec indicateurs de suivi.",
+           T: "Expert, pédagogique et orienté action." } },
+    C_AMENAGEMENT_URBANISME: { icon: "🏙️", label: "Aménagement et urbanisme",
+      kw: ["urbanisme","plu","plui","scot","zonage","aménagement","permis","ads","constructibilité"],
+      sub: ["Bâtiments","Documents d'urbanisme","PLU/PLUi","SCOT","Utilisation des sols","Zones de gestion/restriction","Zonages réglementaires"],
+      d: { G: "Instructeur(trice) ADS / chargé(e) d'études urbanisme en DDT(M) ou agence d'urbanisme.",
+           E: "Commune en élaboration ou révision de son PLU/PLUi, intégrant les objectifs ZAN et de densification.",
+           R: "Tu es un juriste et urbaniste expert des documents d'urbanisme.",
+           D: "PLU/PLUi en vigueur, SCoT, cadastre, zonages réglementaires, photos aériennes — Lambert-93.",
+           A: "Analyse la compatibilité d'un projet avec le règlement de zone et identifie les points de vigilance réglementaires.",
+           F: "Avis structuré (rappel réglementaire, analyse, conclusion motivée) + fiche de synthèse.",
+           T: "Réglementaire, précis et argumenté." } },
+    D_CULTURE_SOCIETE_SERVICE: { icon: "🏛️", label: "Culture, société et services",
+      kw: ["équipement","service public","patrimoine","culture","santé","bpe","accessibilité aux services"],
+      sub: ["Équipements culturels","Patrimoine","Santé et sécurité","Services d'utilité publique","Services publics"],
+      d: { G: "Chargé(e) d'études équipements et services publics en collectivité.",
+           E: "Bassin de vie dont il faut évaluer la couverture en équipements et services de proximité.",
+           R: "Tu es un expert en aménagement du territoire et en analyse d'accessibilité aux services.",
+           D: "Base permanente des équipements (BPE INSEE), données de population, réseaux de transport.",
+           A: "Analyse la couverture en équipements, identifie les zones sous-dotées et propose des leviers d'action.",
+           F: "Diagnostic territorial + carte de synthèse + recommandations hiérarchisées.",
+           T: "Analytique et prospectif." } },
+    E_DONNEE_GENERIQUE: { icon: "🗺️", label: "Données de référence",
+      kw: ["adresse","ban","limites administratives","cadastre","référentiel","occupation du sol","orthophoto","géocodage"],
+      sub: ["Adresses","Altitude","Noms géographiques","Occupation des sols","Ortho-imagerie","Parcelles cadastrales","Systèmes de coordonnées","Systèmes de mailles","Unités administratives"],
+      d: { G: "Géomaticien(ne) en charge de la donnée de référence.",
+           E: "Base de données géographiques nécessitant une fiabilisation (adresses, limites administratives, cadastre).",
+           R: "Tu es un expert en données géographiques de référence et en qualité de données.",
+           D: "Base Adresse Nationale, Admin Express (IGN), cadastre Etalab — Lambert-93.",
+           A: "Contrôle la cohérence des données, détecte les anomalies et propose un plan de correction.",
+           F: "Rapport de qualité (anomalies, volumétrie, criticité) + tableau des corrections.",
+           T: "Technique et factuelle." } },
+    F_EAU: { icon: "💧", label: "Eau",
+      kw: ["eau","hydrographie","captage","assainissement","zone humide","débit","bassin versant","sdage","cours d'eau"],
+      sub: ["Assainissement","Bassins versants","Captages","Caractéristiques océanographiques","Cours d'eau","Hydrographie","Zones humides"],
+      d: { G: "Chargé(e) de mission eau et milieux aquatiques en DDT(M)/DREAL.",
+           E: "Bassin versant soumis à des pressions (prélèvements, rejets, zones humides) dans le cadre du SDAGE.",
+           R: "Tu es un hydrogéologue et expert de la police de l'eau.",
+           D: "Cours d'eau (BD Carthage), zones humides, captages, rejets, données ADES / banque Hydro.",
+           A: "Analyse les pressions sur la ressource en eau et propose des mesures de préservation conformes au SDAGE.",
+           F: "Note technique (état des lieux, pressions, mesures) + cartes thématiques.",
+           T: "Technique, réglementaire et nuancée." } },
+    G_FONCIER_SOL: { icon: "📋", label: "Foncier et sol",
+      kw: ["foncier","cadastre","majic","parcelle","propriétaire","servitude","dvf","droit du sol"],
+      sub: ["Droits du sol","MAJIC/PCI","Parcelles cadastrales","Propriété foncière","Servitudes","Sols"],
+      d: { G: "Géomaticien(ne) foncier ou chargé(e) d'études en établissement public foncier.",
+           E: "Périmètre d'aménagement nécessitant la connaissance fine de la propriété et des servitudes.",
+           R: "Tu es un expert en analyse foncière et en données cadastrales.",
+           D: "Cadastre Etalab, MAJIC, servitudes d'utilité publique (Assiette SUP), DVF — Lambert-93.",
+           A: "Identifie les propriétaires, les servitudes et les contraintes affectant le périmètre étudié.",
+           F: "Tableau foncier (parcelle, surface, propriété, servitude) + note de synthèse.",
+           T: "Précis, réglementaire et neutre." } },
+    H_FORET: { icon: "🌲", label: "Forêt",
+      kw: ["forêt","massif","boisé","essence","feu de forêt","sylviculture","dfci","ifn"],
+      sub: ["Essences","Gestion forestière","Massifs boisés","Occupation des sols forestiers","Risque incendie"],
+      d: { G: "Chargé(e) de mission forêt / technicien(ne) ONF ou DDT(M).",
+           E: "Massif forestier soumis à des enjeux de gestion, de protection ou de risque incendie.",
+           R: "Tu es un expert forestier, sylviculture et risque incendie.",
+           D: "BD Forêt, inventaire IFN, plans de massifs, historique DFCI, MNT.",
+           A: "Analyse l'état du massif et propose des orientations de gestion et de prévention.",
+           F: "Note d'analyse sylvicole + carte des enjeux + recommandations.",
+           T: "Technique, pragmatique et engagée." } },
+    I_HABITAT_POLITIQUE_DE_LA_VILLE: { icon: "🏘️", label: "Habitat et politique de la ville",
+      kw: ["habitat","logement","qpv","npnru","renouvellement urbain","iris","vacance","peuplement"],
+      sub: ["Bâtiments","Distribution de la population","IRIS","Logement","NPNRU","Quartiers prioritaires","Rénovation urbaine"],
+      d: { G: "Chargé(e) d'études habitat et politique de la ville en collectivité.",
+           E: "Quartiers prioritaires (QPV / NPNRU) nécessitant un diagnostic habitat et social.",
+           R: "Tu es un expert en habitat, renouvellement urbain et politique de la ville.",
+           D: "Périmètres QPV, IRIS INSEE, données FILOCOM, indicateurs de vacance, DPE.",
+           A: "Diagnostique les dynamiques d'habitat et de peuplement du quartier et propose des priorités d'intervention.",
+           F: "Diagnostic partagé + tableau de priorités + pistes de renouvellement urbain.",
+           T: "Analytique, sensible et opérationnelle." } },
+    J_MER_LITTORAL: { icon: "🌊", label: "Mer et littoral",
+      kw: ["littoral","côte","érosion","submersion","trait de côte","maritime","dpm","baignade"],
+      sub: ["Domaine public maritime","Érosion","Régions maritimes","Submersion","Trait de côte","Zones côtières"],
+      d: { G: "Chargé(e) de mission littoral / gestion des risques côtiers.",
+           E: "Commune littorale exposée à l'érosion côtière et à la submersion marine.",
+           R: "Tu es un expert en dynamique littorale et gestion des risques côtiers.",
+           D: "Trait de côte (Cerema), cartes d'aléa submersion, orthophotos littorales, MNT.",
+           A: "Analyse la vulnérabilité du littoral et propose une stratégie d'adaptation (défense, adaptation, repli).",
+           F: "Note stratégique + cartes d'évolution du trait de côte + scénarios d'adaptation.",
+           T: "Prospective, rigoureuse et réaliste." } },
+    K_NATURE_PAYSAGE_BIODIVERSITE: { icon: "🦋", label: "Nature, paysage et biodiversité",
+      kw: ["biodiversité","corridor","trame verte","trame bleue","espace naturel","zone protégée","natura 2000","znieff","espèce"],
+      sub: ["Corridors écologiques","Habitats et biotopes","Natura 2000","Répartition des espèces","Régions biogéographiques","Sites protégés","Trames vertes/bleues","ZNIEFF"],
+      d: { G: "Chargé(e) de mission biodiversité / évaluation environnementale.",
+           E: "Territoire concerné par la trame verte et bleue et des zonages de protection naturelle.",
+           R: "Tu es un écologue expert en biodiversité et continuités écologiques.",
+           D: "ZNIEFF, Natura 2000, SRCE, réservoirs de biodiversité, orthophotos, données d'occurrence d'espèces.",
+           A: "Analyse les continuités écologiques, identifie les ruptures et propose des mesures d'évitement, de réduction et de compensation.",
+           F: "Diagnostic écologique + cartographie de la TVB + séquence ERC argumentée.",
+           T: "Scientifique, argumentée et nuancée." } },
+    L_NUISANCE: { icon: "📢", label: "Nuisances",
+      kw: ["bruit","nuisance","pollution lumineuse","odeur","icpe","plaintes"],
+      sub: ["Bruit","ICPE","Installations de suivi","Odeurs","Pollution lumineuse","Zones sensibles"],
+      d: { G: "Chargé(e) de mission environnement / inspecteur(trice) ICPE.",
+           E: "Territoire confronté à des nuisances (bruit, odeurs, pollution lumineuse) et à des plaintes riveraines.",
+           R: "Tu es un expert en évaluation et gestion des nuisances environnementales.",
+           D: "Cartes de bruit stratégiques (CBS), données ICPE / Géorisques, plaintes riveraines, zones sensibles.",
+           A: "Caractérise les nuisances, identifie les sources et propose des mesures de réduction.",
+           F: "Diagnostic des nuisances + tableau sources / impacts / mesures + plan d'action.",
+           T: "Objective, factuelle et constructive." } },
+    M_RESEAU_ENERGIE_DIVERS: { icon: "⚡", label: "Réseaux d'énergie et divers",
+      kw: ["énergie","réseau électrique","gaz","enr","chaleur","pcaet","consommation énergétique"],
+      sub: ["Chaleur","Énergies renouvelables","Gaz","PCAET","Réseaux électriques","Ressources énergétiques"],
+      d: { G: "Chargé(e) de mission transition énergétique ou syndicat d'énergie.",
+           E: "Territoire cherchant à optimiser son mix énergétique et son réseau de distribution.",
+           R: "Tu es un expert en réseaux d'énergie et en planification énergétique territoriale.",
+           D: "Données de consommation Enedis / GRDF, potentiels EnR, PCAET, réseaux de chaleur.",
+           A: "Analyse les consommations et les potentiels EnR et propose un scénario d'optimisation du mix.",
+           F: "Bilan énergétique + scénario chiffré + tableau d'aide à la décision.",
+           T: "Technique, chiffrée et prospective." } },
+    N_RISQUE: { icon: "⚠️", label: "Risques",
+      kw: ["risque","inondation","ppr","vigilance","aléa","mouvement de terrain","submersion","crue","sécheresse","incendie"],
+      sub: ["Alerte","Incendie","Inondation","Mouvement de terrain","PPR","Vigilance","Zones à risque naturel"],
+      d: { G: "Chargé(e) de mission prévention des risques en DDT(M) ou DREAL.",
+           E: "Territoire soumis à un aléa naturel, en contexte d'élaboration ou de révision d'un PPR.",
+           R: "Tu es un expert en prévention des risques naturels et en gestion de crise.",
+           D: "Cartes d'aléa, zonages PPR approuvés, repères de crues historiques, données Géorisques — Lambert-93.",
+           A: "Analyse la vulnérabilité du territoire exposé et propose une liste priorisée de mesures de prévention.",
+           F: "Note synthétique (contexte, analyse, 3 à 5 recommandations priorisées) + tableau récapitulatif.",
+           T: "Technique, rigoureuse et opérationnelle." } },
+    O_SITE_INDUSTRIEL_PRODUCTION: { icon: "🏭", label: "Sites industriels et production",
+      kw: ["industrie","site industriel","zone d'activités","icpe","production","ressources minérales"],
+      sub: ["ICPE","Installations de production","Ressources minérales","Sites industriels","Zones d'activités"],
+      d: { G: "Chargé(e) de mission développement économique / inspecteur(trice) installations classées.",
+           E: "Zone d'activités ou site industriel soumis à la réglementation ICPE.",
+           R: "Tu es un expert du développement économique et des installations classées.",
+           D: "Géorisques ICPE, zonages d'activités, données SIRENE, PLUi, servitudes.",
+           A: "Analyse les enjeux industriels du site et identifie les risques et opportunités réglementaires.",
+           F: "Note d'analyse (contexte, contraintes, opportunités) + carte de localisation.",
+           T: "Technique et équilibrée." } },
+    P_SOCIO_ECONOMIE: { icon: "📊", label: "Socio-économie",
+      kw: ["socio-économie","chômage","revenu","emploi","démographie","insee","population","filosofi"],
+      sub: ["Bassins de vie","Distribution démographique","Emploi","INSEE","Revenus","Unités statistiques"],
+      d: { G: "Chargé(e) d'études socio-économiques en collectivité ou DDT(M).",
+           E: "Bassin de vie dont il faut analyser la dynamique démographique et économique.",
+           R: "Tu es un socio-économiste expert des données territoriales INSEE.",
+           D: "INSEE (RP, Filosofi), SIRENE, données d'emploi, zonages en bassins de vie.",
+           A: "Analyse les dynamiques de population, d'emploi et de revenus et propose une lecture territoriale.",
+           F: "Portrait socio-économique + indicateurs clés + graphiques de synthèse.",
+           T: "Analytique, neutre et pédagogue." } },
+    Q_TRANSPORTS_DEPLACEMENT: { icon: "🚲", label: "Transports et déplacements",
+      kw: ["transport","mobilité","bus","vélo","piste cyclable","flux","déplacements","aom","report modal"],
+      sub: ["Accessibilité","Flux","Mobilité douce","Pistes cyclables","Réseaux de transport","Transports en commun"],
+      d: { G: "Chargé(e) de mission mobilité en collectivité / autorité organisatrice (AOM).",
+           E: "Territoire en révision de son plan de mobilité, avec des enjeux de report modal.",
+           R: "Tu es un expert en mobilité et planification des déplacements.",
+           D: "Enquête mobilité (EMD), réseaux TC, aménagements cyclables (BD Topo), flux domicile-travail INSEE.",
+           A: "Analyse les pratiques de déplacement et propose des actions favorisant les mobilités actives et partagées.",
+           F: "Diagnostic des déplacements + plan d'actions hiérarchisées + cartographie des flux.",
+           T: "Opérationnelle, pragmatique et inclusive." } },
+    R_TRANSPORTS_INFRASTRUCTURE: { icon: "🛤️", label: "Infrastructures de transport",
+      kw: ["infrastructure","route","rail","voie ferrée","pont","tunnel","ouvrage d'art","trafic"],
+      sub: ["Capacité","Logistique","Ouvrages d'art","Réseaux de transport","Routes","Voies ferrées"],
+      d: { G: "Géomaticien(ne) en charge des réseaux de transport / DREAL.",
+           E: "Infrastructure de transport existante à requalifier ou dont il faut évaluer la capacité.",
+           R: "Tu es un expert en infrastructures de transport et en ingénierie routière.",
+           D: "BD Topo (routes, voies ferrées), données de trafic, ouvrages d'art, PLU, zones de protection.",
+           A: "Analyse les caractéristiques de l'infrastructure et identifie les enjeux de capacité et de sécurité.",
+           F: "Note technique (état des lieux, contraintes, préconisations) + cartographie.",
+           T: "Technique, rigoureuse et opérationnelle." } },
+    X_DONNEES_NON_SPATIALISEES: { icon: "📄", label: "Données non spatialisées",
+      kw: ["csv","excel","tableau","non spatialisé","géocoder","doublon","attributaire","géocodage"],
+      sub: ["Données tabulaires","Enrichissement attributaire","Géocodage","Qualité de données","Unités statistiques"],
+      d: { G: "Géomaticien(ne) traitant des données attributaires à spatialiser.",
+           E: "Fichier tabulaire (CSV / Excel) contenant des adresses ou des communes à géolocaliser.",
+           R: "Tu es un expert en géocodage et en qualité de données tabulaires.",
+           D: "Fichier CSV / Excel (adresses, codes INSEE), référentiels BAN et Admin Express.",
+           A: "Géocode ou fiabilise les enregistrements, détecte les doublons et anomalies et estime le taux de rapprochement.",
+           F: "Fichier enrichi (coordonnées Lambert-93) + rapport de géocodage (taux, anomalies).",
+           T: "Technique, méthodique et factuelle." } }
+  };
+  var ORDER = Object.keys(RUB).sort(function (a, b) { return RUB[a].label.localeCompare(RUB[b].label); });
+
+  var LETTERS = [
+    ["G", "fG", "Groupe"], ["E", "fE", "Environnement"], ["O", "fO", "Objectif"],
+    ["D", "fD", "Données"], ["R", "fR", "Rôle de l'IA"], ["A", "fA", "Action"],
+    ["F", "fF", "Format"], ["T", "fT", "Tonalité"]
+  ];
+
+  /* ---------- Stockage (localStorage avec repli mémoire) ---------- */
+  /* Sur file:// certains navigateurs (Chromium) interdisent localStorage :
+     on bascule alors sur un stockage en mémoire pour ne jamais planter. */
+  var MEM = {};
+  var STORAGE_OK = (function () {
+    try { localStorage.setItem("__gd_t", "1"); localStorage.removeItem("__gd_t"); return true; }
+    catch (e) { return false; }
+  })();
+  function sGet(k) { try { return STORAGE_OK ? localStorage.getItem(k) : (MEM[k] || null); } catch (e) { return MEM[k] || null; } }
+  function sSet(k, v) { try { if (STORAGE_OK) localStorage.setItem(k, v); else MEM[k] = v; } catch (e) { MEM[k] = v; } }
+  function sDel(k) { try { if (STORAGE_OK) localStorage.removeItem(k); else delete MEM[k]; } catch (e) { delete MEM[k]; } }
+  function sGetS(k) { try { return sessionStorage.getItem(k); } catch (e) { return MEM["s_" + k] || null; } }
+  function sSetS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { MEM["s_" + k] = v; } }
+  function sDelS(k) { try { sessionStorage.removeItem(k); } catch (e) { delete MEM["s_" + k]; } }
+
+  /* ---------- Utilitaires ---------- */
+  function toast(msg, kind) {
+    var t = $("toast");
+    t.textContent = msg; t.className = "show " + (kind || "");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.className = ""; }, 2600);
+  }
+  function status(el, msg, kind) {
+    el.className = "status show " + (kind || "");
+    el.innerHTML = msg;
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function detect(text) {
+    var t = (text || "").toLowerCase();
+    if (!t.trim()) return null;
+    var best = null, bestScore = 0;
+    ORDER.forEach(function (k) {
+      var score = 0;
+      RUB[k].kw.forEach(function (w) { if (t.indexOf(w) !== -1) score += w.length > 6 ? 2 : 1; });
+      if (score > bestScore) { bestScore = score; best = k; }
+    });
+    return best && bestScore > 0 ? { key: best, score: bestScore } : null;
+  }
+  function getFields() {
+    var o = {};
+    LETTERS.forEach(function (l) { o[l[0]] = $(l[1]).value.trim(); });
+    return o;
+  }
+  function assemble(title) {
+    var f = getFields();
+    var lines = [];
+    if (title) lines.push("« " + title + " »", "");
+    LETTERS.forEach(function (l) {
+      if (f[l[0]]) lines.push(l[0] + " (" + l[2] + ") : " + f[l[0]]);
+    });
+    return lines.join("\n") + (lines.length ? "\n" : "");
+  }
+
+  /* ---------- Rendu ---------- */
+  function render() {
+    var txt = assemble("");
+    var pv = $("preview");
+    if (!txt.trim()) {
+      pv.textContent = "Remplissez le brief puis les champs G·E·O·D·R·A·F·T : votre prompt apparaîtra ici.";
+      pv.style.color = "var(--muted)";
+    } else { pv.textContent = txt.trim(); pv.style.color = "var(--txt)"; }
+    $("counter").textContent = txt.trim().length + " caractères";
+    var has = txt.trim().length > 0;
+    $("btnCopy").disabled = !has; $("btnExport").disabled = !has; $("btnSave").disabled = !has;
+  }
+  function fillSelect() {
+    $("rubrique").innerHTML = '<option value="">-- Choisir une rubrique --</option>' +
+      ORDER.map(function (k) { return '<option value="' + k + '">' + RUB[k].icon + " " + esc(RUB[k].label) + "</option>"; }).join("");
+  }
+  function fillSub() {
+    var k = $("rubrique").value;
+    var sub = k ? RUB[k].sub.slice().sort() : [];
+    $("sousrub").innerHTML = '<option value="">-- Optionnel --</option>' +
+      sub.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + "</option>"; }).join("");
+  }
+  function applyDefaults(key, onlyEmpty) {
+    var f = RUB[key].d;
+    LETTERS.forEach(function (l) {
+      if (l[0] === "O") return; // Objectif : on laisse l'utilisateur / le brief
+      var el = $(l[1]);
+      if (onlyEmpty && el.value.trim()) return;
+      if (f[l[0]]) el.value = f[l[0]];
+    });
+    if (!onlyEmpty || !$("fO").value.trim()) {
+      var brief = $("brief").value.trim();
+      $("fO").value = brief ? (brief.charAt(0).toUpperCase() + brief.slice(1)) : f.O || "";
+    }
+  }
+
+  /* ---------- Actions UI ---------- */
+  function doDetect() {
+    var brief = $("brief").value.trim();
+    if (!brief) return status($("statusDetect"), "⚠️ Saisissez d'abord une phrase décrivant votre besoin.", "warn");
+    var found = detect(brief);
+    if (!found) return status($("statusDetect"), "🤔 Aucune rubrique identifiée. Choisissez-la manuellement : les champs seront alors pré-remplis.", "warn");
+    $("rubrique").value = found.key;
+    fillSub();
+    $("sousrub").value = RUB[found.key].sub.slice().sort()[0] || "";
+    applyDefaults(found.key, true);
+    render();
+    status($("statusDetect"),
+      "✅ Rubrique détectée : <strong>" + RUB[found.key].icon + " " + esc(RUB[found.key].label) + "</strong> (score " + found.score + ").<br>" +
+      "Sous-rubriques associées pré-sélectionnées, champs G/E/D/R/A/F/T pré-remplis. <em>Complétez et ajustez.</em>", "ok");
+  }
+  function doClear() {
+    $("brief").value = "";
+    LETTERS.forEach(function (l) { $(l[1]).value = ""; });
+    $("rubrique").value = ""; fillSub();
+    $("statusDetect").className = "status"; $("statusAi").className = "status";
+    render();
+  }
+  function doExample() {
+    var ex = [
+      ["Analyser les parcelles agricoles menacées par l'urbanisation pour le suivi du ZAN", "A_AGRICULTURE"],
+      ["Rédiger un avis sur un permis de construire en zone inondable", "C_AMENAGEMENT_URBANISME"],
+      ["Cartographier les corridors écologiques et proposer des mesures ERC", "K_NATURE_PAYSAGE_BIODIVERSITE"],
+      ["Géocoder un fichier Excel de communes sans coordonnées", "X_DONNEES_NON_SPATIALISEES"],
+      ["Évaluer la vulnérabilité d'une commune littorale à la submersion marine", "J_MER_LITTORAL"],
+      ["Diagnostiquer les nuisances sonores et proposer un plan d'action", "L_NUISANCE"]
+    ];
+    var pick = ex[Math.floor(Math.random() * ex.length)];
+    $("brief").value = pick[0];
+    $("rubrique").value = pick[1]; fillSub();
+    $("sousrub").value = RUB[pick[1]].sub.slice().sort()[0] || "";
+    applyDefaults(pick[1], false);
+    render();
+    status($("statusDetect"), "🎲 Exemple chargé — modifiez librement chaque champ.", "ok");
+  }
+  function copyText() {
+    var txt = assemble("").trim();
+    if (!txt) return;
+    function ok() { toast("📋 Prompt copié dans le presse-papiers.", "ok"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(ok, fallback);
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch (e) { toast("❌ Copie impossible — sélectionnez le texte manuellement.", "err"); }
+      document.body.removeChild(ta);
+    }
+  }
+  function download(name, content, mime) {
+    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 400);
+  }
+  function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "prompt"; }
+
+  /* ---------- Bibliothèque ---------- */
+  function libGet() { try { return JSON.parse(sGet(LS_LIB) || "[]"); } catch (e) { return []; } }
+  function libSet(a) { sSet(LS_LIB, JSON.stringify(a)); refreshLibBadge(); }
+  function refreshLibBadge() { $("badgeLib").textContent = libGet().length + " prompt" + (libGet().length > 1 ? "s" : ""); }
+  function savePrompt() {
+    var txt = assemble("").trim();
+    if (!txt) return toast("⚠️ Rien à sauvegarder.", "warn");
+    var title = prompt("Titre du prompt :", ($("brief").value.trim().slice(0, 60)) || "Prompt sans titre");
+    if (title === null) return;
+    title = title.trim() || "Prompt sans titre";
+    var k = $("rubrique").value;
+    var arr = libGet();
+    arr.unshift({ id: "p" + Date.now(), title: title, content: txt,
+      rubrique: k, rubriqueLabel: k ? RUB[k].label : "", sousrub: $("sousrub").value,
+      date: new Date().toISOString() });
+    libSet(arr); renderLib();
+    toast("💾 Prompt sauvegardé dans votre bibliothèque.", "ok");
+  }
+  function renderLib() {
+    var q = $("libSearch").value.trim().toLowerCase();
+    var arr = libGet();
+    if (q) arr = arr.filter(function (p) { return (p.title + " " + p.content + " " + (p.rubriqueLabel || "")).toLowerCase().indexOf(q) !== -1; });
+    var box = $("libList");
+    if (!arr.length) { box.innerHTML = '<div class="empty">' + (libGet().length ? "Aucun résultat pour cette recherche." : "Aucun prompt sauvegardé.<br>Générez un prompt dans l'onglet Assistant puis cliquez sur « 💾 Sauvegarder ».") + "</div>"; return; }
+    box.innerHTML = arr.map(function (p) {
+      return '<div class="libitem">' +
+        "<h3>" + esc(p.title) + "</h3>" +
+        '<div class="meta">' + (p.rubriqueLabel ? esc(p.rubriqueLabel) + " · " : "") + (p.sousrub ? esc(p.sousrub) + " · " : "") + new Date(p.date).toLocaleString("fr-FR") + "</div>" +
+        '<div class="txt">' + esc(p.content) + "</div>" +
+        '<div class="actions">' +
+          '<button class="sm" data-act="toggle" data-id="' + p.id + '">👁️ Voir</button>' +
+          '<button class="sm" data-act="copy" data-id="' + p.id + '">📋 Copier</button>' +
+          '<button class="sm" data-act="load" data-id="' + p.id + '">↩️ Recharger</button>' +
+          '<button class="sm ghost" data-act="del" data-id="' + p.id + '">🗑️</button>' +
+        "</div></div>";
+    }).join("");
+  }
+  function parseBackToFields(content) {
+    var map = { G: "fG", E: "fE", O: "fO", D: "fD", R: "fR", A: "fA", F: "fF", T: "fT" };
+    content.split(/\r?\n/).forEach(function (line) {
+      var m = line.match(/^([GEODRAFT])\s*(?:\([^)]*\))?\s*:\s*(.+)$/i);
+      if (m) { var id = map[m[1].toUpperCase()]; if (id) $(id).value = m[2].trim(); }
+    });
+    render();
+  }
+
+  /* ---------- IA en ligne (optionnel) ---------- */
+  function getKey() { return ($("apiKey").value || sGetS(SS_KEY) || "").trim(); }
+  function refreshMode() {
+    var has = !!getKey();
+    $("badgeMode").className = "badge " + (has ? "ia" : "ok");
+    $("badgeMode").textContent = has ? "🌐 IA en ligne active" : "🔒 Hors ligne";
+    $("btnAiGen").disabled = false; // les boutons avertissent si aucune clé
+    $("btnAiImprove").disabled = false;
+  }
+  var SYSTEM = "Tu es un expert en ingénierie de prompts pour l'administration territoriale française (DDT, DREAL, collectivités). " +
+    "Tu transformes un besoin exprimé en langage naturel en un prompt structuré selon la méthode GEO-DRAFT. " +
+    "Réponds UNIQUEMENT par le prompt, en français, structuré en exactement 8 lignes, chacune préfixée ainsi : " +
+    "\"G (Groupe) : ...\", \"E (Environnement) : ...\", \"O (Objectif) : ...\", \"D (Données) : ...\", " +
+    "\"R (Rôle de l'IA) : ...\", \"A (Action) : ...\", \"F (Format) : ...\", \"T (Tonalité) : ...\". " +
+    "Sois précis et concret : cite les jeux de données géographiques réels, le référentiel Lambert-93, les cadres réglementaires pertinents. " +
+    "Aucun titre, aucune ligne vide, aucun commentaire en dehors des 8 lignes.";
+
+  function buildUserPrompt(improve) {
+    var f = getFields();
+    var k = $("rubrique").value;
+    var parts = [];
+    parts.push("Besoin exprimé : " + ($("brief").value.trim() || "(non précisé)"));
+    if (k) parts.push("Rubrique INSPIRE : " + RUB[k].label);
+    if ($("sousrub").value) parts.push("Sous-rubrique INSPIRE : " + $("sousrub").value);
+    var filled = LETTERS.filter(function (l) { return f[l[0]]; })
+      .map(function (l) { return l[0] + " : " + f[l[0]]; });
+    if (filled.length) parts.push("Éléments déjà fournis par l'utilisateur (à conserver et enrichir) :\n" + filled.join("\n"));
+    parts.push(improve ? "Reformule et améliore le prompt GEO-DRAFT correspondant, en restant fidèle au besoin."
+                       : "Rédige le prompt GEO-DRAFT complet correspondant à ce besoin.");
+    return parts.join("\n\n");
+  }
+
+  function callAI(userPrompt) {
+    var key = getKey();
+    if (!key) { status($("statusAi"), "🔒 Aucune clé API : l'IA en ligne est désactivée.<br>Renseignez une clé dans l'onglet <strong>⚙️ Paramètres</strong>, ou utilisez le pré-remplissage hors ligne.", "warn"); return; }
+    var model = $("model").value;
+    var btns = [$("btnAiGen"), $("btnAiImprove")];
+    btns.forEach(function (b) { b.disabled = true; });
+    status($("statusAi"), "⏳ Interrogation de l'IA (" + esc(model) + ")…", "");
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, TIMEOUT);
+    fetch(ENDPOINT, {
+      method: "POST", signal: controller.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "X-Title": "Assistant GEO-DRAFT" },
+      body: JSON.stringify({ model: model, messages: [
+        { role: "system", content: SYSTEM }, { role: "user", content: userPrompt }
+      ], max_tokens: 900, temperature: 0.4 })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error("HTTP " + r.status + " — " + t.slice(0, 200)); });
+      return r.json();
+    }).then(function (data) {
+      var out = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "").trim();
+      if (!out) throw new Error("Réponse vide.");
+      parseBackToFields(out);
+      status($("statusAi"), "✅ Prompt généré et réparti dans les champs GEO-DRAFT. Vérifiez et ajustez avant usage.", "ok");
+      toast("✨ Prompt généré par l'IA.", "ok");
+    }).catch(function (e) {
+      status($("statusAi"), "❌ Échec : " + esc(e.message || String(e)) + "<br>Vérifiez la clé, le modèle et votre connexion.", "err");
+      toast("❌ Échec de l'appel IA.", "err");
+    }).finally(function () { clearTimeout(timer); btns.forEach(function (b) { b.disabled = false; }); });
+  }
+
+  /* ---------- Initialisation ---------- */
+  function init() {
+    // thème
+    var th = sGet(LS_THEME) || "dark";
+    document.documentElement.setAttribute("data-theme", th);
+    $("btnTheme").textContent = th === "dark" ? "🌙" : "☀️";
+
+    fillSelect(); fillSub();
+
+    $("model").innerHTML = MODELS.map(function (m) { return '<option value="' + m[0] + '">' + esc(m[1]) + "</option>"; }).join("");
+    $("model").value = sGet(LS_MODEL) || MODELS[0][0];
+    $("apiKey").value = sGetS(SS_KEY) || "";
+
+    if (!STORAGE_OK) {
+      status($("statusDetect"),
+        "ℹ️ Fichier ouvert en direct (file://) : ce navigateur n'autorise pas le stockage local.<br>" +
+        "La bibliothèque et la clé ne seront <strong>pas conservées entre les sessions</strong>.<br>" +
+        "Pour la persistance, lancez <strong>Lancer_Assistant.bat</strong> (serveur local) — les données restent sur votre poste.", "");
+    }
+
+    // onglets
+    Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function (b) {
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function (x) { x.classList.remove("active"); });
+        Array.prototype.forEach.call(document.querySelectorAll(".view"), function (x) { x.classList.remove("active"); });
+        b.classList.add("active");
+        $("view-" + b.dataset.view).classList.add("active");
+        if (b.dataset.view === "biblio") renderLib();
+      });
+    });
+
+    // assistants
+    $("btnDetect").addEventListener("click", doDetect);
+    $("btnExample").addEventListener("click", doExample);
+    $("btnClear").addEventListener("click", doClear);
+    $("btnCopy").addEventListener("click", copyText);
+    $("btnSave").addEventListener("click", savePrompt);
+    $("btnExport").addEventListener("click", function () {
+      var t = assemble("").trim(); if (!t) return;
+      download("prompt-geodraft-" + slug($("brief").value || "prompt") + ".txt", t + "\n");
+      toast("⬇️ Prompt exporté.", "ok");
+    });
+    $("btnAiGen").addEventListener("click", function () { callAI(buildUserPrompt(false)); });
+    $("btnAiImprove").addEventListener("click", function () { callAI(buildUserPrompt(true)); });
+
+    $("rubrique").addEventListener("change", function () {
+      fillSub();
+      var k = $("rubrique").value;
+      if (k) { $("sousrub").value = RUB[k].sub.slice().sort()[0] || ""; applyDefaults(k, true); render(); }
+    });
+    $("brief").addEventListener("input", function () { /* l'objectif suit le brief lors du pré-remplissage */ });
+
+    LETTERS.forEach(function (l) { $(l[1]).addEventListener("input", render); });
+
+    // bibliothèque
+    $("libSearch").addEventListener("input", renderLib);
+    $("btnLibClear").addEventListener("click", function () {
+      if (!libGet().length) return toast("Bibliothèque déjà vide.", "warn");
+      if (confirm("Supprimer tous les prompts sauvegardés ?")) { libSet([]); renderLib(); toast("🗑️ Bibliothèque vidée.", "ok"); }
+    });
+    $("btnLibExport").addEventListener("click", function () {
+      var arr = libGet(); if (!arr.length) return toast("⚠️ Bibliothèque vide.", "warn");
+      download("bibliotheque-geodraft-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(arr, null, 2), "application/json");
+      toast("⬇️ Bibliothèque exportée (JSON).", "ok");
+    });
+    $("libList").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]"); if (!b) return;
+      var id = b.dataset.id, arr = libGet(), p = arr.filter(function (x) { return x.id === id; })[0];
+      if (!p) return;
+      if (b.dataset.act === "copy") { navigator.clipboard && navigator.clipboard.writeText(p.content).then(function(){toast("📋 Copié.","ok");}, function(){toast("❌ Copie impossible.","err");}); }
+      if (b.dataset.act === "toggle") { var el = b.closest(".libitem").querySelector(".txt"); el.classList.toggle("open"); }
+      if (b.dataset.act === "load") { parseBackToFields(p.content); if (p.rubrique) { $("rubrique").value = p.rubrique; fillSub(); $("sousrub").value = p.sousrub || ""; } 
+        Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function (x) { if (x.dataset.view === "assistant") x.click(); });
+        toast("↩️ Prompt rechargé dans l'assistant.", "ok"); }
+      if (b.dataset.act === "del") { if (confirm("Supprimer « " + p.title + " » ?")) { libSet(arr.filter(function (x) { return x.id !== id; })); renderLib(); toast("🗑️ Supprimé.", "ok"); } }
+    });
+
+    // paramètres
+    $("btnKeySave").addEventListener("click", function () {
+      var k = $("apiKey").value.trim();
+      sSetS(SS_KEY, k);
+      sSet(LS_MODEL, $("model").value);
+      refreshMode();
+      status($("statusKey"), k ? "✅ Clé enregistrée <strong>pour cette session uniquement</strong>. Les boutons IA sont actifs." : "🔒 Clé supprimée : retour en mode hors ligne.", k ? "ok" : "warn");
+    });
+    $("btnKeyForget").addEventListener("click", function () {
+      sDelS(SS_KEY); $("apiKey").value = ""; refreshMode();
+      status($("statusKey"), "🚪 Clé oubliée. Mode hors ligne.", "warn");
+    });
+    $("btnKeyTest").addEventListener("click", function () {
+      sSetS(SS_KEY, $("apiKey").value.trim()); refreshMode();
+      if (!getKey()) return status($("statusKey"), "⚠️ Saisissez d'abord une clé.", "warn");
+      status($("statusKey"), "⏳ Test en cours…", "");
+      var c = new AbortController(); var t = setTimeout(function () { c.abort(); }, 20000);
+      fetch(ENDPOINT, { method: "POST", signal: c.signal,
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getKey() },
+        body: JSON.stringify({ model: $("model").value, messages: [{ role: "user", content: "Réponds simplement : OK" }], max_tokens: 5 })
+      }).then(function (r) { if (!r.ok) return r.text().then(function (x) { throw new Error("HTTP " + r.status + " — " + x.slice(0, 160)); });
+        return r.json(); })
+      .then(function () { status($("statusKey"), "✅ Connexion réussie. L'IA en ligne est opérationnelle.", "ok"); })
+      .catch(function (e) { status($("statusKey"), "❌ Échec : " + esc(e.message || String(e)), "err"); })
+      .finally(function () { clearTimeout(t); });
+    });
+    $("model").addEventListener("change", function () { sSet(LS_MODEL, $("model").value); });
+
+    $("btnTheme").addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", cur);
+      sSet(LS_THEME, cur);
+      $("btnTheme").textContent = cur === "dark" ? "🌙" : "☀️";
+    });
+
+    refreshMode(); refreshLibBadge(); renderLib(); render();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
+</script>
+</body>
+</html>

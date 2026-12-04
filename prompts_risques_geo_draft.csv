@@ -1,0 +1,65 @@
+﻿Categorie,Titre,Description_Originale,Prompt_GEO_DRAFT
+Analyse de vulnérabilité territoriale,Vulnérabilité côtière,Agis en tant qu'expert en urbanisme et gestion des risques. Analyse la vulnérabilité d'une commune côtière face à la combinaison du recul du trait de côte et de la submersion marine. Quels sont les infrastructures critiques à protéger en priorité ?,"G (Groupe) : Chargé de mission gestion des risques ou étudiant en aménagement du territoire.
+E (Environnement) : Commune côtière exposée à l'érosion littorale et aux tempêtes marines.
+O (Objectif) : Identifier les infrastructures critiques à protéger en priorité et évaluer la vulnérabilité globale de la commune.
+D (Données) : Cartes d'aléa submersion/recul du trait de côte, inventaire des réseaux et bâtiments publics littoraux.
+R (Rôle de l’IA) : Tu es un expert en urbanisme littoral et gestion des risques naturels.
+A (Action) : Analyse la vulnérabilité de la commune côtière face au recul du trait de côte et à la submersion marine, puis dresse une liste priorisée des infrastructures à sécuriser.
+F (Format) : Rapport synthétique structuré avec grille d'évaluation des enjeux (Priorité forte/moyenne/faible).
+T (Tonalité) : Professionnel, rigoureux et analytique."
+Analyse de vulnérabilité territoriale,Scénario de crue centennale,"Rédige un scénario de crise simulant une crue centennale d'un fleuve traversant une zone urbaine dense, en détaillant l'impact sur les réseaux d'eau, d'électricité et les axes de transport.","G (Groupe) : Agent de la sécurité civile, membre de la cellule de crise communale.
+E (Environnement) : Zone urbaine dense traversée par un fleuve en crue majeure (type crue centennale).
+O (Objectif) : Anticiper l'impact d'une crue sur les réseaux vitaux et rédiger un scénario de gestion de crise complet.
+D (Données) : Cartographie des zones inondables, repères de crue historiques, tracé des réseaux d'eau, d'électricité et de transport.
+R (Rôle de l’IA) : Tu es un ingénieur spécialiste en gestion de crise et résilience des réseaux urbains.
+A (Action) : Rédige un scénario de crise détaillé simulant les étapes de montée des eaux et décris précisément les impacts sur les réseaux électriques, d'eau potable et de transport.
+F (Format) : Chronologie d'événements (T0 à T+48h) suivie d'un tableau d'impacts par réseau.
+T (Tonalité) : Factuel, réaliste et opérationnel."
+Outils réglementaires et prévention,Articulation PPRN et PLUi,Explique-moi de manière simple comment s'articulent le Plan de Prévention des Risques Naturels (PPRN) et les règles d'urbanisme (PLUi) pour interdire ou restreindre la construction en zone inondable.,"G (Groupe) : Élue local ou citoyen cherchant à comprendre la réglementation de l'urbanisme.
+E (Environnement) : Commune soumise à un risque inondation fort, en phase de révision de son PLUi.
+O (Objectif) : Comprendre comment le PPRN s'impose aux règles d'urbanisme du PLUi pour encadrer la constructibilité.
+D (Données) : Carte des zonages du PPRN (zone rouge/bleue) et règlement général du PLUi.
+R (Rôle de l’IA) : Tu es un juriste spécialisé en droit de l'environnement et de l'urbanisme.
+A (Action) : Explique les mécanismes juridiques et techniques par lesquels le PPRN prévaut sur le PLUi pour interdire ou limiter les constructions.
+F (Format) : Guide explicatif vulgarisé avec exemples concrets de zonage.
+T (Tonalité) : Pédagogique, clair et accessible sans jargon juridique complexe."
+Outils réglementaires et prévention,Recommandations feux de forêt,"Rédige une liste de recommandations à destination des habitants d'une zone exposée aux feux de forêt (débroussaillement, normes de construction, plan d'évacuation).","G (Groupe) : Habitants et propriétaires de résidences situées en zone d'interface forêt-habitat (OBLI).
+E (Environnement) : Massif forestier méditerranéen très exposé au risque d'incendie en période estivale.
+O (Objectif) : Adopter les bons gestes de prévention et préparer son habitation face aux feux de forêt.
+D (Données) : Réglementation sur l'Obligation Légale de Débroussaillement (OLD) et consignes du SDIS.
+R (Rôle de l’IA) : Tu es un officier des sapeurs-pompiers spécialisé dans la prévention des feux de forêt.
+A (Action) : Rédige un guide pratique de prévention intégrant les règles de débroussaillement, l'aménagement des abords de maison et le protocole d'évacuation.
+F (Format) : Fiche réflexe avec listes à puces et consignes de sécurité prioritaires.
+T (Tonalité) : Incitatif, direct, rassurant et bienveillant."
+Changement climatique et risques émergents,Sécheresse et ressources en eau,Quels sont les impacts économiques et agricoles à prévoir face à la récurrence des sécheresses et aux tensions sur la ressource en eau dans un département du sud de la France ?,"G (Groupe) : Acteurs économiques locaux, agriculteurs et décideurs publics départementaux.
+E (Environnement) : Département du Sud de la France soumis à des sécheresses hivernales et estivales récurrentes.
+O (Objectif) : Évaluer les risques socio-économiques liés aux pénuries d'eau et anticiper les conflits d'usage.
+D (Données) : Niveaux des nappes phréatiques, arrêtés préfectoraux de restriction d'eau, données d'irrigation et de consommation.
+R (Rôle de l’IA) : Tu es un hydro-économiste et expert en prospective territoriale.
+A (Action) : Analyse les conséquences à court et moyen terme des sécheresses sur l'agriculture, l'industrie locale et l'approvisionnement en eau potable.
+F (Format) : Note d'orientation stratégique structurée par secteur économique avec recommandations d'adaptation.
+T (Tonalité) : Neutre, prospectif et constructif."
+Changement climatique et risques émergents,Îlots de chaleur urbains,Propose un plan d'action en 5 étapes pour une municipalité souhaitant lutter contre l'effet 'îlot de chaleur urbain' dans ses quartiers les plus minéralisés.,"G (Groupe) : Équipe municipale (services espaces verts, voirie et aménagement urbain).
+E (Environnement) : Centre-ville minéralisé, dense, fortement exposé aux canicules estivales.
+O (Objectif) : Mettre en œuvre une stratégie locale de rafraîchissement urbain et d'adaptation climatique.
+D (Données) : Cartographie thermique de la ville, taux d'imperméabilisation des sols, opportunités de renaturation.
+R (Rôle de l’IA) : Tu es un paysagiste-urbaniste expert en solutions fondées sur la nature (SFN).
+A (Action) : Propose un plan d'action opérationnel en 5 étapes pour désimperméabiliser, végétaliser et rafraîchir la ville.
+F (Format) : Plan d'action chronologique étape par étape avec indicateurs de réussite.
+T (Tonalité) : Pragmatique, enthousiaste et orienté solutions."
+Communication de crise et résilience,Message d'alerte tempête,Rédige un message d'alerte et de prévention (type SMS ou publication sur les réseaux sociaux) clair et rassurant à diffuser aux habitants à l'approche d'une tempête violente.,"G (Groupe) : Grand public, habitants de la commune exposés à un événement météorologique majeur.
+E (Environnement) : Vigilance orange/rouge tempête avec vents violents et risques de chutes d'arbres.
+O (Objectif) : Informer immédiatement la population, transmettre les consignes de sécurité et prévenir les comportements à risque.
+D (Données) : Bulletin d'alerte Météo-France, horaires du pic de la tempête, numéros d'urgence locaux.
+R (Rôle de l’IA) : Tu es le responsable de la communication de crise de la préfecture/commune.
+A (Action) : Rédige des messages d'alerte multicanaux (SMS court, post réseaux sociaux) appelant à la prudence et détaillant les réflexes à adopter.
+F (Format) : Modèles de messages prêts à diffuser (SMS < 160 caractères + publication Facebook/X).
+T (Tonalité) : Urgent, clair, direct et autoritatif mais calme."
+Communication de crise et résilience,Impliquer les citoyens (DICRIM),Comment une collectivité territoriale peut-elle impliquer les citoyens dans l'élaboration du DICRIM (Document d'Information Communal sur les Risques Majeurs) pour le rendre plus attractif et lu ?,"G (Groupe) : Agents municipaux chargés de la sécurité civile et de la démocratie participative.
+E (Environnement) : Commune devant renouveler son Document d'Information Communal sur les Risques Majeurs (DICRIM).
+O (Objectif) : Co-construire un DICRIM accessible, lu et apprécié par les habitants pour développer une vraie culture du risque.
+D (Données) : Risques majeurs répertoriés sur la commune, guides d'élaboration du DICRIM.
+R (Rôle de l’IA) : Tu es un spécialiste de la médiation scientifique et de la concertation citoyenne.
+A (Action) : Propose une méthodologie originale et participative pour impliquer les habitants (ateliers, applications, cartographie participative).
+F (Format) : Proposition méthodologique sous forme de feuille de route thématique.
+T (Tonalité) : Innovant, engageant et collaboratif."
