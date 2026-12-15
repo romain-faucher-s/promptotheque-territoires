@@ -15,10 +15,14 @@ h1{text-align:center;font-size:1.3rem;margin-bottom:2px;color:#e2e8f0}
 .tab-btn.active{background:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.35)}
 .tab-btn:hover:not(.active){background:#334155;color:#e2e8f0}
 .tab-pane{display:none}.tab-pane.active{display:block}
-.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;margin-bottom:10px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:#6366f1}
+.card-accent{position:absolute;top:0;left:0;width:4px;height:100%}
+.card-body{padding-left:8px}
 .card-title{font-size:.88rem;font-weight:700;color:#e2e8f0;margin-bottom:4px}
 .card-sub{font-size:.72rem;color:#64748b;margin-bottom:6px}
 .card-preview{font-size:.78rem;color:#94a3b8;line-height:1.5;margin-bottom:6px}
+.rub-icon{display:inline-block;width:28px;text-align:center;font-size:1rem;margin-right:4px}
 .btn{padding:8px 16px;border:none;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;transition:.15s}
 .btn-primary{background:#4f46e5;color:#fff}.btn-primary:hover{background:#6366f1}
 .btn-outline{background:transparent;color:#94a3b8;border:1px solid #475569}.btn-outline:hover{background:#334155;color:#e2e8f0}
@@ -103,6 +107,19 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#6366f1}
 
 <script>
 // ========== DONNÉES ==========
+var ICONS = {
+  "Agriculture":"🌾","Air et climat":"🌤️","Aménagement et urbanisme":"🏙️",
+  "Culture et société":"🎭","Données de référence":"📊","Eau":"💧",
+  "Foncier et sol":"🧱","Forêt":"🌲","Géologie":"⛰️","Risques":"⚠️",
+  "Transport et réseaux":"🚉"
+};
+var COLORS = {
+  "Agriculture":"#65a30d","Air et climat":"#0ea5e9","Aménagement et urbanisme":"#f59e0b",
+  "Culture et société":"#ec4899","Données de référence":"#6366f1","Eau":"#06b6d4",
+  "Foncier et sol":"#d97706","Forêt":"#22c55e","Géologie":"#a855f7","Risques":"#ef4444",
+  "Transport et réseaux":"#14b8a6"
+};
+
 var RUBRIQUES = {
   "Agriculture": ["PAC","ZAN","Parcellaire","Foncier"],
   "Air et climat": ["Qualité air","Gaz à effet de serre","Énergie"],
@@ -176,12 +193,16 @@ function renderPrompts(){
   document.getElementById('stats').textContent = filtered.length+' / '+all.length+' prompts';
   var html = '';
   filtered.forEach(function(p){
+    var ic = ICONS[p.rubrique]||'📁';
+    var co = COLORS[p.rubrique]||'#6366f1';
     html += '<div class="card" onclick="viewPrompt('+p.id+')">';
-    html += '<div class="card-title">'+p.titre+'</div>';
-    html += '<div class="card-sub">📁 '+p.rubrique+(p.sous?' → '+p.sous:'')+'</div>';
+    html += '<div class="card-accent" style="background:'+co+'"></div>';
+    html += '<div class="card-body">';
+    html += '<div class="card-title">'+ic+' '+p.titre+'</div>';
+    html += '<div class="card-sub">'+ic+' '+p.rubrique+(p.sous?' → '+p.sous:'')+'</div>';
     html += '<div class="card-preview">'+p.content.substring(0,120)+(p.content.length>120?'…':'')+'</div>';
     html += '<div>'+(p.tags?p.tags.split(',').map(function(t){return '<span class="tag">'+t.trim()+'</span>'}).join(''):'')+'</div>';
-    html += '</div>';
+    html += '</div></div>';
   });
   if(!filtered.length) html = '<div class="empty">Aucun prompt trouvé</div>';
   document.getElementById('promptGrid').innerHTML = html;
@@ -191,9 +212,13 @@ function renderMyPrompts(){
   var html = '';
   document.getElementById('myStats').textContent = userPrompts.length+' prompt(s) ajouté(s) par vous';
   userPrompts.forEach(function(p,i){
+    var ic = ICONS[p.rubrique]||'📁';
+    var co = COLORS[p.rubrique]||'#6366f1';
     html += '<div class="card">';
-    html += '<div class="card-title">'+p.titre+'</div>';
-    html += '<div class="card-sub">📁 '+p.rubrique+(p.sous?' → '+p.sous:'')+(p.auteur?' · 👤 '+p.auteur:'')+'</div>';
+    html += '<div class="card-accent" style="background:'+co+'"></div>';
+    html += '<div class="card-body">';
+    html += '<div class="card-title">'+ic+' '+p.titre+'</div>';
+    html += '<div class="card-sub">'+ic+' '+p.rubrique+(p.sous?' → '+p.sous:'')+(p.auteur?' · 👤 '+p.auteur:'')+'</div>';
     html += '<div class="card-preview">'+p.content.substring(0,120)+(p.content.length>120?'…':'')+'</div>';
     html += '<div class="row">';
     html += '<button class="btn btn-outline btn-sm" onclick="viewPrompt('+p.id+')">👁️ Voir</button>';
@@ -208,9 +233,10 @@ function viewPrompt(id){
   var all = getAllPrompts();
   var p = all.find(function(x){return x.id===id});
   if(!p) return;
-  document.getElementById('modalTitle').textContent = p.titre;
+  var ic = ICONS[p.rubrique]||'📁';
+  document.getElementById('modalTitle').textContent = ic+' '+p.titre;
   document.getElementById('modalBody').innerHTML =
-    '<p style="color:#64748b;font-size:.78rem;margin-bottom:8px">📁 '+p.rubrique+(p.sous?' → '+p.sous:'')+(p.auteur?' · 👤 '+p.auteur:'')+'</p>'+
+    '<p style="color:#64748b;font-size:.78rem;margin-bottom:8px">'+ic+' '+p.rubrique+(p.sous?' → '+p.sous:'')+(p.auteur?' · 👤 '+p.auteur:'')+'</p>'+
     '<div style="background:#0f172a;border:1px solid #475569;border-radius:8px;padding:12px;font-size:.85rem;line-height:1.6;margin-bottom:10px;white-space:pre-wrap">'+p.content+'</div>'+
     '<div>'+(p.tags?p.tags.split(',').map(function(t){return '<span class="tag">'+t.trim()+'</span>'}).join(''):'')+'</div>'+
     '<div class="row"><button class="btn btn-primary btn-sm" onclick="copyPrompt('+p.id+')">📋 Copier</button></div>';
@@ -269,8 +295,9 @@ function initFilters(){
   var addRub = document.getElementById('f-rubrique');
   var rubriques = Object.keys(RUBRIQUES);
   rubriques.forEach(function(r){
-    rub.innerHTML += '<option value="'+r+'">'+r+'</option>';
-    addRub.innerHTML += '<option value="'+r+'">'+r+'</option>';
+    var ic = ICONS[r]||'📁';
+    rub.innerHTML += '<option value="'+r+'">'+ic+' '+r+'</option>';
+    addRub.innerHTML += '<option value="'+r+'">'+ic+' '+r+'</option>';
   });
   addRub.onchange = function(){
     var s = document.getElementById('f-sous');
@@ -287,9 +314,10 @@ function updateSousFilter(){
   var s = document.getElementById('sousFilter');
   s.innerHTML = '<option value="">Toutes sous-rubriques</option>';
   if(!rub) return;
+  var ic = ICONS[rub]||'📁';
   var subs = RUBRIQUES[rub] || [];
   subs.forEach(function(sub){
-    s.innerHTML += '<option value="'+sub+'">'+sub+'</option>';
+    s.innerHTML += '<option value="'+sub+'">'+ic+' '+sub+'</option>';
   });
 }
 
