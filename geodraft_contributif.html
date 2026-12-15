@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEO-DRAFT — Promptothèque contributive</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Segoe UI,system-ui,sans-serif;background:#0f172a;color:#f1f5f9;min-height:100vh}
+#app{max-width:1200px;margin:0 auto;padding:16px}
+h1{text-align:center;font-size:1.3rem;margin-bottom:2px;color:#e2e8f0}
+.sub{text-align:center;color:#64748b;font-size:.8rem;margin-bottom:14px}
+.tabs{display:flex;gap:4px;margin-bottom:14px;background:#1e293b;border-radius:10px;padding:4px;flex-wrap:wrap}
+.tab-btn{flex:1;min-width:100px;padding:8px 10px;border:none;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;background:transparent;color:#94a3b8;transition:.15s}
+.tab-btn.active{background:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.35)}
+.tab-btn:hover:not(.active){background:#334155;color:#e2e8f0}
+.tab-pane{display:none}.tab-pane.active{display:block}
+.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;margin-bottom:10px}
+.card-title{font-size:.88rem;font-weight:700;color:#e2e8f0;margin-bottom:4px}
+.card-sub{font-size:.72rem;color:#64748b;margin-bottom:6px}
+.card-preview{font-size:.78rem;color:#94a3b8;line-height:1.5;margin-bottom:6px}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;transition:.15s}
+.btn-primary{background:#4f46e5;color:#fff}.btn-primary:hover{background:#6366f1}
+.btn-outline{background:transparent;color:#94a3b8;border:1px solid #475569}.btn-outline:hover{background:#334155;color:#e2e8f0}
+.btn-sm{padding:5px 10px;font-size:.72rem}
+.btn-success{background:#16a34a;color:#fff}
+.btn-danger{background:#dc2626;color:#fff}
+.search-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.search-bar input{flex:1;min-width:160px;padding:8px 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:.8rem}
+.search-bar select{padding:8px 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:.78rem}
+label{display:block;font-size:.78rem;font-weight:600;color:#cbd5e1;margin-bottom:4px}
+input,textarea,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:.82rem;margin-bottom:8px}
+textarea{min-height:120px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#6366f1}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.tag{display:inline-block;font-size:.65rem;background:#1e1b4b;color:#a5b4fc;padding:2px 7px;border-radius:6px;margin:2px;border:1px solid #3730a3}
+.empty{text-align:center;padding:30px;color:#64748b;font-size:.85rem}
+.stats{font-size:.72rem;color:#64748b;padding:4px 0 10px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#1e293b;border:1px solid #475569;border-radius:12px;padding:20px;width:90%;max-width:600px;max-height:85vh;overflow-y:auto}
+.modal h2{font-size:1rem;color:#e2e8f0;margin-bottom:12px}
+.modal-close{float:right;background:none;border:none;color:#94a3b8;font-size:1.2rem;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+
+<h1>🌍 GEO-DRAFT — Promptothèque contributive</h1>
+<p class="sub">Catalogue de prompts géomatiques INSPIRE — Ajoutez, testez et partagez vos prompts</p>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('browse')">📖 Parcourir</button>
+  <button class="tab-btn" onclick="showTab('add')">➕ Ajouter</button>
+  <button class="tab-btn" onclick="showTab('my')">⭐ Mes prompts</button>
+</div>
+
+<div id="tab-browse" class="tab-pane active">
+  <div class="search-bar">
+    <input id="searchInput" placeholder="Rechercher un prompt..." oninput="renderPrompts()">
+    <select id="rubriqueFilter" onchange="updateSousFilter();renderPrompts()"><option value="">Toutes rubriques</option></select>
+    <select id="sousFilter" onchange="renderPrompts()"><option value="">Toutes sous-rubriques</option></select>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="grid" id="promptGrid"></div>
+</div>
+
+<div id="tab-add" class="tab-pane">
+  <div class="card">
+    <h2 style="font-size:.95rem;margin-bottom:10px">✏️ Ajouter un prompt</h2>
+    <label>Titre *</label><input id="f-titre" placeholder="Ex : Analyse parcelle ZAN">
+    <div class="row">
+      <div style="flex:1"><label>Rubrique *</label><select id="f-rubrique"></select></div>
+      <div style="flex:1"><label>Sous-rubrique</label><select id="f-sous"><option value="">-- Optionnel --</option></select></div>
+    </div>
+    <label>Texte du prompt *</label><textarea id="f-content" placeholder="Décrivez le prompt complet..."></textarea>
+    <div class="row">
+      <div style="flex:1"><label>Mots-clés</label><input id="f-tags" placeholder="PLU, ZAN, QGIS..."></div>
+      <div style="flex:1"><label>Auteur</label><input id="f-author" placeholder="Votre nom / service"></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" onclick="addPrompt()">💾 Enregistrer</button>
+      <button class="btn btn-outline" onclick="clearForm()">Effacer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-my" class="tab-pane">
+  <div class="stats" id="myStats"></div>
+  <div class="grid" id="myGrid"></div>
+</div>
+
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modalTitle">—</h2>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ========== DONNÉES ==========
+var RUBRIQUES = {
+  "Agriculture": ["PAC","ZAN","Parcellaire","Foncier"],
+  "Air et climat": ["Qualité air","Gaz à effet de serre","Énergie"],
+  "Aménagement et urbanisme": ["PLU","SCoT","Zonage","Foncier"],
+  "Culture et société": ["Équipements","Tourisme","Patrimoine"],
+  "Données de référence": ["Cadastre","IGN","INSEE","Open Data"],
+  "Eau": ["Zones inondables","Hydrologie","Qualité eau","Bassin versant"],
+  "Foncier et sol": ["Occupation sol","ZAN","Parcellaire","Cadastre"],
+  "Forêt": ["Massifs","Essences","Incendies","Exploitation"],
+  "Géologie": ["Sols","Risques miniers","Sous-sol"],
+  "Risques": ["Inondation","Incendie","Mouvement terrain","Sismique"],
+  "Transport et réseaux": ["Voirie","Mobilité","Réseaux techniques"]
+};
+
+var PROMPTS_PAR_DEFAUT = [
+  {id:1,titre:"Analyse zones inondables",rubrique:"Eau",sous:"Zones inondables",content:"À partir des données pluviométriques du secteur X, identifiez les zones d'aléa inondation selon la méthode détaillée et produisez une carte de synthèse.",tags:"inondation,risque,PPRI,QGIS",auteur:"GEO-DRAFT"},
+  {id:2,titre:"Extraction parcelles ZAN",rubrique:"Agriculture",sous:"ZAN",content:"Extrayez les parcelles agricoles impactées par le ZAN (Zéro Artificialisation Nette) dans la commune Y. Fournissez les surfaces et le pourcentage de perte.",tags:"ZAN,agriculture,parcelle,SIG",auteur:"GEO-DRAFT"},
+  {id:3,titre:"Analyse PLU communale",rubrique:"Aménagement et urbanisme",sous:"PLU",content:"Analysez le Plan Local d'Urbanisme de la commune Z et listez les zones constructibles, les zones naturelles et les contraintes réglementaires.",tags:"PLU,urbanisme,réglementation",auteur:"GEO-DRAFT"},
+  {id:4,titre:"Calcul surfaces cadastrales",rubrique:"Données de référence",sous:"Cadastre",content:"Calculez les surfaces des parcelles cadastrales du secteur A par type d'occupation du sol. Générez un tableau récapitulatif.",tags:"cadastre,surface,parcelle,QGIS",auteur:"GEO-DRAFT"},
+  {id:5,titre:"Cartographie réseau hydrographique",rubrique:"Eau",sous:"Hydrologie",content:"Générez une carte du réseau hydrographique du bassin versant B avec les classes de cours d'eau selon la BD Carthage.",tags:"eau,réseau,carthage,SIG",auteur:"GEO-DRAFT"},
+  {id:6,titre:"Zonage risques inondation PPRI",rubrique:"Risques",sous:"Inondation",content:"Produisez le zonage réglementaire PPRI pour le secteur C : aléa fort, moyen et faible avec les prescriptions associées.",tags:"PPRI,risque,inondation,zonage",auteur:"GEO-DRAFT"},
+  {id:7,titre:"Analyse occupation du sol",rubrique:"Foncier et sol",sous:"Occupation sol",content:"Analysez l'évolution de l'occupation du sol entre 2018 et 2024 sur le territoire D à partir des données OCS GE.",tags:"OCS,occupation sol,évolution,SIG",auteur:"GEO-DRAFT"},
+  {id:8,titre:"Extraction données IGN",rubrique:"Données de référence",sous:"IGN",content:"Extrayez les données IGN BD TOPO pour le secteur E : bâti, routes, hydrographie. Exportez en GeoPackage.",tags:"IGN,BD TOPO,GeoPackage,extraction",auteur:"GEO-DRAFT"},
+  {id:9,titre:"Inventaire forestier",rubrique:"Forêt",sous:"Massifs",content:"Produisez un inventaire des massifs forestiers du secteur F avec surfaces, essences dominantes et statut de protection.",tags:"forêt,inventaire,massif,SIG",auteur:"GEO-DRAFT"},
+  {id:10,titre:"Carte aléa mouvement terrain",rubrique:"Risques",sous:"Mouvement terrain",content:"Cartographiez les zones de mouvement de terrain dans le secteur G : glissements, chutes de blocs, érosion. Croisez avec les enjeux.",tags:"risque,mouvement terrain,carte,SIG",auteur:"GEO-DRAFT"},
+  {id:11,titre:"Analyse données INSEE par IRIS",rubrique:"Données de référence",sous:"INSEE",content:"Analysez les données démographiques et socio-économiques par IRIS pour la commune H. Produisez des cartes thématiques.",tags:"INSEE,IRIS,démographie,carte",auteur:"GEO-DRAFT"},
+  {id:12,titre:"Calcul surfaces ZAN PLU",rubrique:"Agriculture",sous:"ZAN",content:"Calculez les surfaces artificialisées et non artificialisées sur le secteur I. Évaluez la consommation d'espace par rapport aux objectifs ZAN.",tags:"ZAN,PLU,surface,consommation espace",auteur:"GEO-DRAFT"},
+  {id:13,titre:"Extraction bâtis BD TOPO",rubrique:"Données de référence",sous:"IGN",content:"Extrayez les bâtis de la BD TOPO pour la commune J. Classez par type (industriel, résidentiel, agricole).",tags:"bâti,BD TOPO,IGN,extraction",auteur:"GEO-DRAFT"},
+  {id:14,titre:"Zonage sismique réglementaire",rubrique:"Risques",sous:"Sismique",content:"Produisez le zonage sismique réglementaire pour le secteur K selon l'annexe du décret n°2010-1255.",tags:"sismique,risque,zonage,réglementation",auteur:"GEO-DRAFT"},
+  {id:15,titre:"Analyse trames vertes",rubrique:"Aménagement et urbanisme",sous:"PLU",content:"Identifiez les continuités écologiques (trames vertes et bleues) sur le territoire L à partir des données d'occupation du sol.",tags:"trame verte,écologie,continuité,SIG",auteur:"GEO-DRAFT"},
+  {id:16,titre:"Calcul emprise au sol",rubrique:"Foncier et sol",sous:"Occupation sol",content:"Calculez l'emprise au sol des bâtiments et surfaces artificialisées dans la zone M. Comparez avec les seuils PLU.",tags:"emprise,artificialisation,PLU,surface",auteur:"GEO-DRAFT"},
+  {id:17,titre:"Carte densité population",rubrique:"Culture et société",sous:"Équipements",content:"Produisez une carte de densité de population par commune pour le département N. Classez par quintiles.",tags:"densité,population,carte,QGIS",auteur:"GEO-DRAFT"},
+  {id:18,titre:"Analyse corridors écologiques",rubrique:"Aménagement et urbanisme",sous:"SCoT",content:"Analysez les corridors écologiques du territoire O à partir des données de la trame verte et bleue régionale.",tags:"corridor,écologie,trame,SIG,SCoT",auteur:"GEO-DRAFT"},
+  {id:19,titre:"Extraction données cadastrales",rubrique:"Données de référence",sous:"Cadastre",content:"Extrayez les données cadastrales (parcelles, propriétaires, surfaces) pour la commune P. Export en CSV.",tags:"cadastre,extraction,parcelle,CSV",auteur:"GEO-DRAFT"},
+  {id:20,titre:"Cartographie aléa feu forêt",rubrique:"Risques",sous:"Incendie",content:"Produisez une carte d'aléa feu de forêt pour le massif Q : zones de sensibilité, interface habitat-forêt, accès pompiers.",tags:"incendie,forêt,aléa,carte,risque",auteur:"GEO-DRAFT"}
+];
+
+// ========== ÉTAT ==========
+var userPrompts = JSON.parse(localStorage.getItem('geodraft_user_prompts') || '[]');
+var nextId = 100;
+
+function getAllPrompts(){
+  return PROMPTS_PAR_DEFAUT.concat(userPrompts);
+}
+
+// ========== RENDU ==========
+function showTab(id){
+  document.querySelectorAll('.tab-pane').forEach(function(t){t.classList.remove('active')});
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active')});
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    if(b.textContent.includes('Parcourir') && id==='browse') b.classList.add('active');
+    if(b.textContent.includes('Ajouter') && id==='add') b.classList.add('active');
+    if(b.textContent.includes('Mes') && id==='my') b.classList.add('active');
+  });
+  if(id==='browse') renderPrompts();
+  if(id==='my') renderMyPrompts();
+}
+
+function renderPrompts(){
+  var all = getAllPrompts();
+  var q = document.getElementById('searchInput').value.toLowerCase();
+  var rub = document.getElementById('rubriqueFilter').value;
+  var sous = document.getElementById('sousFilter').value;
+  var filtered = all.filter(function(p){
+    if(rub && p.rubrique !== rub) return false;
+    if(sous && (p.sous||'') !== sous) return false;
+    if(q && p.titre.toLowerCase().indexOf(q)===-1 && p.content.toLowerCase().indexOf(q)===-1 && (p.tags||'').toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  });
+  document.getElementById('stats').textContent = filtered.length+' / '+all.length+' prompts';
+  var html = '';
+  filtered.forEach(function(p){
+    html += '<div class="card" onclick="viewPrompt('+p.id+')">';
+    html += '<div class="card-title">'+p.titre+'</div>';
+    html += '<div class="card-sub">📁 '+p.rubrique+(p.sous?' → '+p.sous:'')+'</div>';
+    html += '<div class="card-preview">'+p.content.substring(0,120)+(p.content.length>120?'…':'')+'</div>';
+    html += '<div>'+(p.tags?p.tags.split(',').map(function(t){return '<span class="tag">'+t.trim()+'</span>'}).join(''):'')+'</div>';
+    html += '</div>';
+  });
+  if(!filtered.length) html = '<div class="empty">Aucun prompt trouvé</div>';
+  document.getElementById('promptGrid').innerHTML = html;
+}
+
+function renderMyPrompts(){
+  var html = '';
+  document.getElementById('myStats').textContent = userPrompts.length+' prompt(s) ajouté(s) par vous';
+  userPrompts.forEach(function(p,i){
+    html += '<div class="card">';
+    html += '<div class="card-title">'+p.titre+'</div>';
+    html += '<div class="card-sub">📁 '+p.rubrique+(p.sous?' → '+p.sous:'')+(p.auteur?' · 👤 '+p.auteur:'')+'</div>';
+    html += '<div class="card-preview">'+p.content.substring(0,120)+(p.content.length>120?'…':'')+'</div>';
+    html += '<div class="row">';
+    html += '<button class="btn btn-outline btn-sm" onclick="viewPrompt('+p.id+')">👁️ Voir</button>';
+    html += '<button class="btn btn-danger btn-sm" onclick="deletePrompt('+i+')">🗑️ Supprimer</button>';
+    html += '</div></div>';
+  });
+  if(!userPrompts.length) html = '<div class="empty">Vous n\'avez pas encore ajouté de prompt. Allez dans l\'onglet "Ajouter" pour commencer.</div>';
+  document.getElementById('myGrid').innerHTML = html;
+}
+
+function viewPrompt(id){
+  var all = getAllPrompts();
+  var p = all.find(function(x){return x.id===id});
+  if(!p) return;
+  document.getElementById('modalTitle').textContent = p.titre;
+  document.getElementById('modalBody').innerHTML =
+    '<p style="color:#64748b;font-size:.78rem;margin-bottom:8px">📁 '+p.rubrique+(p.sous?' → '+p.sous:'')+(p.auteur?' · 👤 '+p.auteur:'')+'</p>'+
+    '<div style="background:#0f172a;border:1px solid #475569;border-radius:8px;padding:12px;font-size:.85rem;line-height:1.6;margin-bottom:10px;white-space:pre-wrap">'+p.content+'</div>'+
+    '<div>'+(p.tags?p.tags.split(',').map(function(t){return '<span class="tag">'+t.trim()+'</span>'}).join(''):'')+'</div>'+
+    '<div class="row"><button class="btn btn-primary btn-sm" onclick="copyPrompt('+p.id+')">📋 Copier</button></div>';
+  document.getElementById('modal').classList.add('open');
+}
+
+function copyPrompt(id){
+  var all = getAllPrompts();
+  var p = all.find(function(x){return x.id===id});
+  if(!p) return;
+  navigator.clipboard.writeText(p.content).then(function(){
+    document.querySelector('#modalBody .btn-primary').textContent = '✅ Copié !';
+    setTimeout(function(){document.querySelector('#modalBody .btn-primary').textContent = '📋 Copier'},2000);
+  });
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+}
+
+// ========== AJOUT ==========
+function addPrompt(){
+  var titre = document.getElementById('f-titre').value.trim();
+  var rubrique = document.getElementById('f-rubrique').value;
+  var sous = document.getElementById('f-sous').value;
+  var content = document.getElementById('f-content').value.trim();
+  var tags = document.getElementById('f-tags').value.trim();
+  var auteur = document.getElementById('f-author').value.trim();
+  if(!titre || !rubrique || !content){
+    alert('Veuillez remplir le titre, la rubrique et le texte du prompt.');
+    return;
+  }
+  userPrompts.push({id:nextId++,titre:titre,rubrique:rubrique,sous:sous,content:content,tags:tags,auteur:auteur||'Anonyme'});
+  localStorage.setItem('geodraft_user_prompts',JSON.stringify(userPrompts));
+  clearForm();
+  alert('✅ Prompt ajouté ! Retrouvez-le dans l\'onglet "Mes prompts".');
+}
+
+function deletePrompt(idx){
+  if(!confirm('Supprimer ce prompt ?')) return;
+  userPrompts.splice(idx,1);
+  localStorage.setItem('geodraft_user_prompts',JSON.stringify(userPrompts));
+  renderMyPrompts();
+}
+
+function clearForm(){
+  document.getElementById('f-titre').value='';
+  document.getElementById('f-content').value='';
+  document.getElementById('f-tags').value='';
+  document.getElementById('f-author').value='';
+}
+
+// ========== FILTRES ==========
+function initFilters(){
+  var rub = document.getElementById('rubriqueFilter');
+  var addRub = document.getElementById('f-rubrique');
+  var rubriques = Object.keys(RUBRIQUES);
+  rubriques.forEach(function(r){
+    rub.innerHTML += '<option value="'+r+'">'+r+'</option>';
+    addRub.innerHTML += '<option value="'+r+'">'+r+'</option>';
+  });
+  addRub.onchange = function(){
+    var s = document.getElementById('f-sous');
+    s.innerHTML = '<option value="">-- Optionnel --</option>';
+    var subs = RUBRIQUES[this.value] || [];
+    subs.forEach(function(sub){
+      s.innerHTML += '<option value="'+sub+'">'+sub+'</option>';
+    });
+  };
+}
+
+function updateSousFilter(){
+  var rub = document.getElementById('rubriqueFilter').value;
+  var s = document.getElementById('sousFilter');
+  s.innerHTML = '<option value="">Toutes sous-rubriques</option>';
+  if(!rub) return;
+  var subs = RUBRIQUES[rub] || [];
+  subs.forEach(function(sub){
+    s.innerHTML += '<option value="'+sub+'">'+sub+'</option>';
+  });
+}
+
+initFilters();
+renderPrompts();
+</script>
+</body>
+</html>
