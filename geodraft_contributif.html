@@ -221,15 +221,27 @@ var EXEMPLES = [
   "Analysez l'évolution de l'occupation du sol entre 2018 et 2025 sur le territoire P à partir des données OCS GE."
 ];
 
-// ========== PROMOTS OFFICIELS ==========
-var BUILTIN_PROMPTS = THEMES_ORDER.map(function(k,i){
+// ========== PROMOTS OFFICIELS (format index.html) ==========
+var OFFICIAL_SOUS_RUB = {
+  A_AGRICULTURE:"Installations agricoles",B_AIR_CLIMAT:"Qualité de l'air",
+  C_AMENAGEMENT_URBANISME:"Documents d'urbanisme",D_CULTURE_SOCIETE_SERVICE:"Équipements culturels",
+  E_DONNEE_GENERIQUE:"Unités administratives",F_EAU:"Hydrographie",
+  G_FONCIER_SOL:"Parcelles cadastrales",H_FORET:"Massifs boisés",
+  I_HABITAT_POLITIQUE_VILLE:"Quartiers prioritaires",J_MER_LITTORAL:"Trait de côte",
+  K_NATURE_PAYSAGE_BIODIVERSITE:"Corridors écologiques",L_NUISANCE:"Bruit",
+  M_RESEAU_ENERGIE_DIVERS:"Réseaux électriques",N_RISQUE:"Inondation",
+  O_SITE_INDUSTRIEL_PRODUCTION:"Sites industriels",P_SOCIO_ECONOMIE:"Emploi",
+  Q_TRANSPORTS_DEPLACEMENT:"Mobilité douce",R_TRANSPORTS_INFRASTRUCTURE:"Routes",
+  X_DONNEES_NON_SPATIALISEES:"Données tabulaires"
+};
+var BUILTIN_PROMPTS = THEMES_ORDER.map(function(k){
   var lbl = LABELS[k] || SOUS_RUB_INSPIRE[k][0] || k;
   return {
-    id: "off_"+k, title: lbl,
-    content: EXEMPLES[i % EXEMPLES.length],
-    rubrique: k, sousRubrique: SOUS_RUB_INSPIRE[k][0]||"",
-    tags: SOUS_RUB_INSPIRE[k].slice(0,3).join(", "), author: "GEO-DRAFT",
-    official: true, stars: 5, uses: 0, createdAt: new Date().toISOString()
+    id: "builtin_"+k, title: lbl,
+    content: 'Exemple de prompt pour la rubrique "'+lbl+'".\n\nGroupe : Géomaticien, niveau BAC+3.\nEnvironnement : QGIS 3.x.\nObjectif : Analyser les données et produire des recommandations.\nDonnées : fichiers Excel et GeoPackage IGN en Lambert 93.\nRôle de l\'IA : Expert géomaticien.\nAction : Analyser, détecter 3 situations critiques et proposer 3 mesures.\nFormat : CSV QGIS et synthèse de 200 mots.\nTonalité : Technique et réglementaire.',
+    rubrique: k, sousRubrique: OFFICIAL_SOUS_RUB[k]||"", author: "GEODRAFT",
+    tags: SOUS_RUB_INSPIRE[k].slice(0,3).join(", "), official: true,
+    stars: 5, uses: 0, createdAt: new Date().toISOString()
   };
 });
 
