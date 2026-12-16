@@ -78,7 +78,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#6366f1}
       <div style="flex:1"><label>Rubrique *</label><select id="f-rubrique"></select></div>
       <div style="flex:1"><label>Sous-rubrique</label><select id="f-sous"><option value="">-- Optionnel --</option></select></div>
     </div>
-    <label>Texte du prompt *</label><textarea id="f-content" placeholder="Exemple : « À partir des données pluviométriques du secteur X, identifiez les zones d'aléa inondation selon la méthode détaillée et produisez une carte de synthèse. »"></textarea>
+    <label>Texte du prompt *</label>
+    <div style="margin-bottom:6px"><button class="btn btn-outline btn-sm" onclick="genererExemple()">🎲 Générer un exemple</button><span style="font-size:.7rem;color:#64748b;margin-left:8px">Cliquez pour un exemple aléatoire</span></div>
+    <textarea id="f-content" placeholder="Exemple : « À partir des données pluviométriques du secteur X, identifiez les zones d'aléa inondation… »"></textarea>
     <div class="row">
       <div style="flex:1"><label>Mots-clés</label><input id="f-tags" placeholder="PLU, ZAN, QGIS..."></div>
       <div style="flex:1"><label>Auteur</label><input id="f-author" placeholder="Votre nom / service"></div>
@@ -134,27 +136,50 @@ var RUBRIQUES = {
   "Transport et réseaux": ["Voirie","Mobilité","Réseaux techniques"]
 };
 
+var EXEMPLES_PROMPTS = [
+  "À partir des données pluviométriques du secteur X, identifiez les zones d'aléa inondation selon la méthode détaillée et produisez une carte de synthèse.",
+  "Analysez les parcelles agricoles PAC pour détecter les conflits avec le ZAN (Zéro Artificialisation Nette) dans la commune Y.",
+  "Croisez le PLU avec le cadastre pour identifier les zones à risque de contentieux dans le secteur Z.",
+  "Rédigez un procès-verbal d'infraction à la loi sur l'eau à partir des données de police de l'eau du secteur A.",
+  "Cartographiez les corridors écologiques du territoire B et proposez des mesures de protection pour la trame verte.",
+  "Étudiez la qualité de l'air et les émissions CO2 de la commune C à partir des données des capteurs fixes.",
+  "Géocodez un fichier Excel de 500 communes sans coordonnées en utilisant la BAN (Base Adresse Nationale).",
+  "Analysez les quartiers prioritaires QPV de la ville D pour la rénovation urbaine : logements, équipements, emploi.",
+  "Évaluez la vulnérabilité forestière aux incendies dans le massif E : zones à risque, interfaces habitat-forêt, pistes DFCI.",
+  "Optimisez le mix énergétique de la commune F de 10 000 habitants : solaire, éolien, biomasse, réseaux de chaleur.",
+  "Détectez les zones inondables pour un rapport de vigilance orange dans le département G à partir des données de l'Atlas des Zones Inondables.",
+  "Extrayez les bâtis de la BD TOPO IGN pour la commune H et classez-les par usage (résidentiel, industriel, agricole).",
+  "Produisez un inventaire des zones humides du secteur I à partir des données de la DREAL et des photos aériennes.",
+  "Analysez les données démographiques INSEE par IRIS pour la commune J et produisez des cartes de densité par quartier.",
+  "Calculez les surfaces artificialisées et non artificialisées du secteur K. Évaluez la consommation d'espace par rapport aux objectifs ZAN du SCoT.",
+  "Réalisez un diagnostic de vulnérabilité sismique du bâti communal dans le secteur L selon le décret n°2010-1255.",
+  "Identifiez les parcelles cadastrales concernées par une servitude d'utilité publique dans le secteur M.",
+  "Produisez un état des lieux de la ressource en eau potable sur le bassin versant N : prélèvements, qualité, rendement réseau.",
+  "Cartographiez les zones de bruit aux abords des infrastructures routières et ferroviaires de l'agglomération O.",
+  "Analysez l'évolution de l'occupation du sol entre 2018 et 2025 sur le territoire P à partir des données OCS GE."
+];
+
 var PROMPTS_PAR_DEFAUT = [
-  {id:1,titre:"Analyse zones inondables",rubrique:"Eau",sous:"Zones inondables",content:"À partir des données pluviométriques du secteur X, identifiez les zones d'aléa inondation selon la méthode détaillée et produisez une carte de synthèse.",tags:"inondation,risque,PPRI,QGIS",auteur:"GEO-DRAFT"},
-  {id:2,titre:"Extraction parcelles ZAN",rubrique:"Agriculture",sous:"ZAN",content:"Extrayez les parcelles agricoles impactées par le ZAN (Zéro Artificialisation Nette) dans la commune Y. Fournissez les surfaces et le pourcentage de perte.",tags:"ZAN,agriculture,parcelle,SIG",auteur:"GEO-DRAFT"},
-  {id:3,titre:"Analyse PLU communale",rubrique:"Aménagement et urbanisme",sous:"PLU",content:"Analysez le Plan Local d'Urbanisme de la commune Z et listez les zones constructibles, les zones naturelles et les contraintes réglementaires.",tags:"PLU,urbanisme,réglementation",auteur:"GEO-DRAFT"},
-  {id:4,titre:"Calcul surfaces cadastrales",rubrique:"Données de référence",sous:"Cadastre",content:"Calculez les surfaces des parcelles cadastrales du secteur A par type d'occupation du sol. Générez un tableau récapitulatif.",tags:"cadastre,surface,parcelle,QGIS",auteur:"GEO-DRAFT"},
-  {id:5,titre:"Cartographie réseau hydrographique",rubrique:"Eau",sous:"Hydrologie",content:"Générez une carte du réseau hydrographique du bassin versant B avec les classes de cours d'eau selon la BD Carthage.",tags:"eau,réseau,carthage,SIG",auteur:"GEO-DRAFT"},
-  {id:6,titre:"Zonage risques inondation PPRI",rubrique:"Risques",sous:"Inondation",content:"Produisez le zonage réglementaire PPRI pour le secteur C : aléa fort, moyen et faible avec les prescriptions associées.",tags:"PPRI,risque,inondation,zonage",auteur:"GEO-DRAFT"},
-  {id:7,titre:"Analyse occupation du sol",rubrique:"Foncier et sol",sous:"Occupation sol",content:"Analysez l'évolution de l'occupation du sol entre 2018 et 2024 sur le territoire D à partir des données OCS GE.",tags:"OCS,occupation sol,évolution,SIG",auteur:"GEO-DRAFT"},
-  {id:8,titre:"Extraction données IGN",rubrique:"Données de référence",sous:"IGN",content:"Extrayez les données IGN BD TOPO pour le secteur E : bâti, routes, hydrographie. Exportez en GeoPackage.",tags:"IGN,BD TOPO,GeoPackage,extraction",auteur:"GEO-DRAFT"},
-  {id:9,titre:"Inventaire forestier",rubrique:"Forêt",sous:"Massifs",content:"Produisez un inventaire des massifs forestiers du secteur F avec surfaces, essences dominantes et statut de protection.",tags:"forêt,inventaire,massif,SIG",auteur:"GEO-DRAFT"},
-  {id:10,titre:"Carte aléa mouvement terrain",rubrique:"Risques",sous:"Mouvement terrain",content:"Cartographiez les zones de mouvement de terrain dans le secteur G : glissements, chutes de blocs, érosion. Croisez avec les enjeux.",tags:"risque,mouvement terrain,carte,SIG",auteur:"GEO-DRAFT"},
-  {id:11,titre:"Analyse données INSEE par IRIS",rubrique:"Données de référence",sous:"INSEE",content:"Analysez les données démographiques et socio-économiques par IRIS pour la commune H. Produisez des cartes thématiques.",tags:"INSEE,IRIS,démographie,carte",auteur:"GEO-DRAFT"},
-  {id:12,titre:"Calcul surfaces ZAN PLU",rubrique:"Agriculture",sous:"ZAN",content:"Calculez les surfaces artificialisées et non artificialisées sur le secteur I. Évaluez la consommation d'espace par rapport aux objectifs ZAN.",tags:"ZAN,PLU,surface,consommation espace",auteur:"GEO-DRAFT"},
-  {id:13,titre:"Extraction bâtis BD TOPO",rubrique:"Données de référence",sous:"IGN",content:"Extrayez les bâtis de la BD TOPO pour la commune J. Classez par type (industriel, résidentiel, agricole).",tags:"bâti,BD TOPO,IGN,extraction",auteur:"GEO-DRAFT"},
-  {id:14,titre:"Zonage sismique réglementaire",rubrique:"Risques",sous:"Sismique",content:"Produisez le zonage sismique réglementaire pour le secteur K selon l'annexe du décret n°2010-1255.",tags:"sismique,risque,zonage,réglementation",auteur:"GEO-DRAFT"},
-  {id:15,titre:"Analyse trames vertes",rubrique:"Aménagement et urbanisme",sous:"PLU",content:"Identifiez les continuités écologiques (trames vertes et bleues) sur le territoire L à partir des données d'occupation du sol.",tags:"trame verte,écologie,continuité,SIG",auteur:"GEO-DRAFT"},
-  {id:16,titre:"Calcul emprise au sol",rubrique:"Foncier et sol",sous:"Occupation sol",content:"Calculez l'emprise au sol des bâtiments et surfaces artificialisées dans la zone M. Comparez avec les seuils PLU.",tags:"emprise,artificialisation,PLU,surface",auteur:"GEO-DRAFT"},
-  {id:17,titre:"Carte densité population",rubrique:"Culture et société",sous:"Équipements",content:"Produisez une carte de densité de population par commune pour le département N. Classez par quintiles.",tags:"densité,population,carte,QGIS",auteur:"GEO-DRAFT"},
-  {id:18,titre:"Analyse corridors écologiques",rubrique:"Aménagement et urbanisme",sous:"SCoT",content:"Analysez les corridors écologiques du territoire O à partir des données de la trame verte et bleue régionale.",tags:"corridor,écologie,trame,SIG,SCoT",auteur:"GEO-DRAFT"},
-  {id:19,titre:"Extraction données cadastrales",rubrique:"Données de référence",sous:"Cadastre",content:"Extrayez les données cadastrales (parcelles, propriétaires, surfaces) pour la commune P. Export en CSV.",tags:"cadastre,extraction,parcelle,CSV",auteur:"GEO-DRAFT"},
-  {id:20,titre:"Cartographie aléa feu forêt",rubrique:"Risques",sous:"Incendie",content:"Produisez une carte d'aléa feu de forêt pour le massif Q : zones de sensibilité, interface habitat-forêt, accès pompiers.",tags:"incendie,forêt,aléa,carte,risque",auteur:"GEO-DRAFT"}
+  {id:1,titre:"Analyse zones inondables",rubrique:"Eau",sous:"Zones inondables",content:EXEMPLES_PROMPTS[0],tags:"inondation,risque,PPRI,QGIS",auteur:"GEO-DRAFT"},
+  {id:2,titre:"Détection conflits ZAN PAC",rubrique:"Agriculture",sous:"ZAN",content:EXEMPLES_PROMPTS[1],tags:"ZAN,agriculture,PAC,SIG",auteur:"GEO-DRAFT"},
+  {id:3,titre:"Analyse PLU et cadastre",rubrique:"Aménagement et urbanisme",sous:"PLU",content:EXEMPLES_PROMPTS[2],tags:"PLU,cadastre,risque,SIG",auteur:"GEO-DRAFT"},
+  {id:4,titre:"PV infraction loi sur l'eau",rubrique:"Eau",sous:"Hydrologie",content:EXEMPLES_PROMPTS[3],tags:"eau,infraction,PV,police",auteur:"GEO-DRAFT"},
+  {id:5,titre:"Cartographie corridors écologiques",rubrique:"Aménagement et urbanisme",sous:"SCoT",content:EXEMPLES_PROMPTS[4],tags:"corridor,trame,verte,écologie,SIG",auteur:"GEO-DRAFT"},
+  {id:6,titre:"Étude qualité de l'air",rubrique:"Air et climat",sous:"Qualité air",content:EXEMPLES_PROMPTS[5],tags:"air,qualité,CO2,capteurs",auteur:"GEO-DRAFT"},
+  {id:7,titre:"Géocodage BAN",rubrique:"Données de référence",sous:"IGN",content:EXEMPLES_PROMPTS[6],tags:"géocodage,BAN,adresse,IGN",auteur:"GEO-DRAFT"},
+  {id:8,titre:"Analyse QPV rénovation urbaine",rubrique:"Culture et société",sous:"Équipements",content:EXEMPLES_PROMPTS[7],tags:"QPV,quartier,prioritaire,urbain",auteur:"GEO-DRAFT"},
+  {id:9,titre:"Vulnérabilité incendie forêt",rubrique:"Forêt",sous:"Incendies",content:EXEMPLES_PROMPTS[8],tags:"incendie,forêt,risque,DFCI",auteur:"GEO-DRAFT"},
+  {id:10,titre:"Optimisation mix énergétique",rubrique:"Air et climat",sous:"Énergie",content:EXEMPLES_PROMPTS[9],tags:"énergie,solaire,éolien,commune",auteur:"GEO-DRAFT"},
+  {id:11,titre:"Rapport vigilance inondation",rubrique:"Risques",sous:"Inondation",content:EXEMPLES_PROMPTS[10],tags:"inondation,vigilance,AZI,risque",auteur:"GEO-DRAFT"},
+  {id:12,titre:"Extraction bâtis BD TOPO",rubrique:"Données de référence",sous:"IGN",content:EXEMPLES_PROMPTS[11],tags:"BD TOPO,bâti,IGN,extraction",auteur:"GEO-DRAFT"},
+  {id:13,titre:"Inventaire zones humides",rubrique:"Eau",sous:"Zones inondables",content:EXEMPLES_PROMPTS[12],tags:"zone humide,DREAL,inventaire",auteur:"GEO-DRAFT"},
+  {id:14,titre:"Analyse INSEE par IRIS",rubrique:"Données de référence",sous:"INSEE",content:EXEMPLES_PROMPTS[13],tags:"INSEE,IRIS,démographie,carte",auteur:"GEO-DRAFT"},
+  {id:15,titre:"Bilan ZAN consommation espace",rubrique:"Agriculture",sous:"ZAN",content:EXEMPLES_PROMPTS[14],tags:"ZAN,consommation,espace,SCoT",auteur:"GEO-DRAFT"},
+  {id:16,titre:"Diagnostic sismique bâti",rubrique:"Risques",sous:"Sismique",content:EXEMPLES_PROMPTS[15],tags:"sismique,bâti,diagnostic,risque",auteur:"GEO-DRAFT"},
+  {id:17,titre:"Servitudes d'utilité publique",rubrique:"Foncier et sol",sous:"Parcellaire",content:EXEMPLES_PROMPTS[16],tags:"servitude,parcelle,cadastre,SUP",auteur:"GEO-DRAFT"},
+  {id:18,titre:"Diagnostic eau potable",rubrique:"Eau",sous:"Qualité eau",content:EXEMPLES_PROMPTS[17],tags:"eau potable,bassin,qualité,réseau",auteur:"GEO-DRAFT"},
+  {id:19,titre:"Carte bruit infrastructures",rubrique:"Transport et réseaux",sous:"Voirie",content:EXEMPLES_PROMPTS[18],tags:"bruit,infrastructure,route,carte",auteur:"GEO-DRAFT"},
+  {id:20,titre:"Évolution occupation du sol",rubrique:"Foncier et sol",sous:"Occupation sol",content:EXEMPLES_PROMPTS[19],tags:"OCS,occupation,sol,évolution,SIG",auteur:"GEO-DRAFT"}
 ];
 
 // ========== ÉTAT ==========
@@ -319,6 +344,21 @@ function updateSousFilter(){
   subs.forEach(function(sub){
     s.innerHTML += '<option value="'+sub+'">'+ic+' '+sub+'</option>';
   });
+}
+
+function genererExemple(){
+  var ex = EXEMPLES_PROMPTS[Math.floor(Math.random() * EXEMPLES_PROMPTS.length)];
+  document.getElementById('f-content').value = ex;
+  var rubriques = Object.keys(RUBRIQUES);
+  var rubAleatoire = rubriques[Math.floor(Math.random() * rubriques.length)];
+  document.getElementById('f-rubrique').value = rubAleatoire;
+  document.getElementById('f-rubrique').onchange();
+  var s = document.getElementById('f-sous');
+  if(s.options.length > 1){
+    var idx = Math.floor(Math.random() * (s.options.length - 1)) + 1;
+    s.selectedIndex = idx;
+  }
+  document.getElementById('f-titre').value = 'Prompt du ' + new Date().toLocaleDateString('fr-FR');
 }
 
 initFilters();
